@@ -22,6 +22,21 @@
   # --------------------------------------------------------------------------
 
   # --------------------------------------------------------------------------
+  # Display manager
+  # GDM のサービス環境は PATH にシステムプロファイルを含まない。
+  # Hyprland 0.57 の start-hyprland は PATH から Hyprland を探すため、
+  # これがないと GDM ログイン時に「Unable to run session」で即終了する。
+  # ログインシェル相当の PATH を明示する。
+  # --------------------------------------------------------------------------
+  systemd.services.display-manager.environment.PATH = lib.mkForce (
+    "/run/wrappers/bin:"
+    + "/run/current-system/sw/bin:"
+    + "/etc/profiles/per-user/meitetu/bin:"
+    + "/home/meitetu/.nix-profile/bin:"
+    + "${pkgs.gnome-session}/bin"
+  );
+
+  # --------------------------------------------------------------------------
   # Networking
   # --------------------------------------------------------------------------
   networking.hostName = "akari";
