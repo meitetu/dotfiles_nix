@@ -6,6 +6,8 @@
 }:
 {
 
+  imports = [ ./hardware-configuration.nix ];
+
   # --------------------------------------------------------------------------
   # Boot
   # --------------------------------------------------------------------------
@@ -16,20 +18,8 @@
 
   # --------------------------------------------------------------------------
   # Filesystems
-  # (インストール時に nixos-generate-config が生成したものに置き換えてください)
+  # `./hardware-configuration.nix` (nixos-generate-config の出力) を使用する。
   # --------------------------------------------------------------------------
-  fileSystems."/" = {
-    device = "/dev/disk/by-label/nixos";
-    fsType = "ext4";
-  };
-
-  fileSystems."/boot" = {
-    device = "/dev/disk/by-label/BOOT";
-    fsType = "vfat";
-    options = [ "fmask=0077" "dmask=0077" ];
-  };
-
-  swapDevices = [ ];
 
   # --------------------------------------------------------------------------
   # Networking
