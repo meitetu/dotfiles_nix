@@ -26,12 +26,12 @@ hl.env("LIBVA_DRIVER_NAME", "radeonsi")
 hl.env("VDPAU_DRIVER", "radeonsi")
 
 -- Fcitx5 Input Method
--- Keep GTK_IM_MODULE="fcitx" globally; forcing "wayland" crashes XWayland GTK3
--- clients such as Steam's steamwebhelper (gdk_wayland_display_get_wl_display).
-hl.env("GTK_IM_MODULE", "fcitx")
+-- Wayland ネイティブでは IM モジュール変数を設定しないのが正解。
+-- 設定すると fcitx5 が「Wayland なのにレガシーな IM モジュールが有効」と
+-- 診断通知を出し続ける (GTK_IM_MODULE=xim/fcitx は X11 用の経路)。
+-- Wayland アプリは text-input-v3 で直接 fcitx5 と話す。
+-- XWayland アプリ (Steam など) は各パッケージ側で個別に設定する。
 hl.env("XMODIFIERS", "@im=fcitx")
-hl.env("QT_IM_MODULE", "fcitx")
-hl.env("SDL_IM_MODULE", "fcitx")
 hl.env("GLFW_IM_MODULE", "ibus")
 
 -- Japanese Keyboard (jp106) & Input Behavior

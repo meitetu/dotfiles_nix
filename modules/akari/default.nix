@@ -149,12 +149,20 @@ in {
     i18n.inputMethod = {
       enable = true;
       type = "fcitx5";
+
       fcitx5.addons = with pkgs; [
         fcitx5-mozc
         fcitx5-gtk
         qt6Packages.fcitx5-configtool
         qt6Packages.fcitx5-qt
       ];
+
+      # Wayland ネイティブの IM フロントエンドを使う。
+      # true だと NixOS は GTK_IM_MODULE / QT_IM_MODULE を設定しない
+      # (Wayland の text-input-v3 を直接使う)。
+      # false のままだと X11 用の値が入り、fcitx5 が
+      # 「Wayland なのにレガシーな IM が有効」と診断通知を出し続ける。
+      fcitx5.waylandFrontend = true;
 
       # 日本語入力の切り替えは半角/全角キー (Zenkaku_Hankaku)。
       # 既定の Ctrl+Space も残しておく。
