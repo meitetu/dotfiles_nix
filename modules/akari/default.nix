@@ -249,6 +249,8 @@ in {
         kdePackages.gwenview
         kdePackages.okular
         kdePackages.kwalletmanager
+        # kscreen / print-manager の KCM は systemsettings から開くため必須
+        kdePackages.systemsettings
         kdePackages.kscreen
         kdePackages.print-manager
       ])
