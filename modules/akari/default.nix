@@ -276,6 +276,14 @@ in {
       remotePlay.openFirewall = true;
       localNetworkGameTransfers.openFirewall = true;
       gamescopeSession.enable = true;
+
+      # VRChat の動画プレイヤーは Windows Media Foundation (mfplat) を使う。
+      # 素の Wine/Proton 実装では RTSP / HLS ライブ配信が再生できないため、
+      # mfplat 修正入りの Proton-RTSP を protonup-qt で入れる。
+      # ここでは既定の互換ツールとして GE-Proton を配布しておく。
+      extraCompatPackages = with pkgs; [
+        proton-ge-bin
+      ];
     };
 
     # ゲーム用の 32bit グラフィックス / コントローラ
