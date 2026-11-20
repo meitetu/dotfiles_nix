@@ -59,8 +59,10 @@ QtObject {
     readonly property color m3OutlineVariant:       darkMode ? "#5A4043" : "#E2BEC1"
 
     // Typography (English/ASCII/Numbers: JetBrains Mono -> Japanese fallback: Noto Sans CJK JP)
-    readonly property string fontUi:                "JetBrains Mono"
-    readonly property string fontMono:              "JetBrains Mono"
+    // フォントファミリ名は fc-list の実名に合わせる。
+    // "JetBrains Mono" は未インストールで Noto にフォールバックしていた。
+    readonly property string fontUi:                "JetBrainsMono Nerd Font"
+    readonly property string fontMono:              "JetBrainsMono Nerd Font"
     readonly property string fontIcon:              "Material Symbols Outlined"
 
     readonly property int typeLabelSmall:           11

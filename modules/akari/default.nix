@@ -215,6 +215,7 @@ in {
         starship
         sheldon
         neovim
+        opencode
         git
         tmux
         fzf
@@ -226,6 +227,7 @@ in {
       ]
       ++ lib.optionals cfg.everydayApps (with pkgs; [
         firefox
+        floorp-bin
         mpv
         imv
         telegram-desktop
