@@ -65,6 +65,15 @@ in {
     services = {
       displayManager.gdm.enable = lib.mkDefault true;
 
+      # USB メモリ / 外付けドライブのマウント。
+      # udisks2 が無いとファイルマネージャからも udisksctl からも
+      # リムーバブルデバイスをマウントできない。
+      udisks2.enable = true;
+
+      # リムーバブルメディアの列挙・ゴミ箱などのユーザー空間
+      # ファイルシステム支援 (gvfs は udisks2 も有効化する)。
+      gvfs.enable = true;
+
       pipewire = {
         enable = true;
         alsa.enable = true;
@@ -75,6 +84,15 @@ in {
       gnome.gnome-keyring.enable = true;
       upower.enable = true;
     };
+
+    # リムーバブルメディアで使うファイルシステム。
+    # exfat: SD カード / Ventoy USB など。ntfs: Windows ドライブ
+    # (6.18 カーネルでは ntfs3g が選ばれる)。
+    boot.supportedFilesystems = [
+      "exfat"
+      "ntfs"
+      "vfat"
+    ];
 
     networking.networkmanager.enable = true;
 
