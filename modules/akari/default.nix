@@ -97,33 +97,26 @@ in {
 
     networking.networkmanager = {
       enable = true;
-
-      # DNS は systemd-resolved に任せる。
-      # NetworkManager がリンクごとの DNS を D-Bus 経由で resolved に渡すので、
-      # DHCP が完了した時点で自動的に反映される (resolv.conf を手書き不要)。
-      dns = "systemd-resolved";
-
-      # DHCP が配る DNS (192.168.247.254 / .90) の .254 は EDNS クエリに
-      # FORMERR を返す。信頼できる DNS を先頭に置いておく。
-      insertNameservers = [
-        "1.1.1.1"
-        "8.8.8.8"
-      ];
     };
 
-    # systemd-resolved: ローカル DNS スタブ (/etc/resolv.conf) を管理する。
-    # fallbackDns は DHCP から DNS が来なかった場合の保険。
-    services.resolved = {
-      enable = true;
-      settings.Resolve = {
-        FallbackDNS = [ "1.1.1.1" "8.8.8.8" ];
-        DNSSEC = "allow-downgrade";
-      };
-    };
+    # ------------------------------------------------------------------------
+    # DNS
+    #
+    # systemd-resolved は使わない。
+    # 有効にすると /etc/nsswitch.conf が `resolve [!UNAVAIL=return]` になり、
+    # resolved が DNSSEC 検証失敗 (SERVFAIL) を返した時点で glibc が
+    # dns にフォールバックせず、名前解決が全滅する (実際に踏んだ)。
+    # ここは NetworkManager + resolvconf の素直な構成のままにする。
+    #
+    # DHCP が配る DNS のうち 192.168.247.254 は EDNS クエリに FORMERR を
+    # 返すため、信頼できる DNS を前に挿しておく。
+    # ------------------------------------------------------------------------
+    networking.networkmanager.insertNameservers = [
+      "1.1.1.1"
+      "8.8.8.8"
+    ];
 
-    # resolv.conf に edns0 を書かない。
-    # glibc が EDNS 付きで問い合わせると、上の壊れたルータが FORMERR を返し
-    # タイムアウトすることがあるため無効化する。
+    # EDNS0 を resolv.conf に書かない (壊れたルータ対策)。
     networking.resolvconf.dnsExtensionMechanism = false;
 
     security = {
