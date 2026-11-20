@@ -310,6 +310,19 @@ in {
       localNetworkGameTransfers.openFirewall = true;
       gamescopeSession.enable = true;
 
+      # nixpkgs の Steam は FHS 環境の /etc/profile に
+      #   export GTK_IM_MODULE='xim'
+      # を書き込む。Steam は起動時に /etc/profile を source するため、
+      # Hyprland セッションの GTK_IM_MODULE=fcitx が xim で上書きされ、
+      # Steam / VRChat で日本語入力ができなくなる (xim は X11 用)。
+      # extraProfile は profile の末尾に追記されるので、ここで戻す。
+      package = pkgs.steam.override {
+        extraProfile = ''
+          export GTK_IM_MODULE=fcitx
+          export XMODIFIERS=@im=fcitx
+        '';
+      };
+
       # VRChat の動画プレイヤーは Windows Media Foundation (mfplat) を使う。
       # 素の Wine/Proton 実装では RTSP / HLS ライブ配信が再生できないため、
       # mfplat 修正入りの Proton-RTSP を protonup-qt で入れる。
