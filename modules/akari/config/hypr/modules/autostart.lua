@@ -7,7 +7,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("systemctl --user import-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE")
 
     -- Polkit authentication agent
-    hl.exec_cmd("/usr/lib/polkit-kde-authentication-agent-1")
+    hl.exec_cmd("$HOME/.local/bin/akari-polkit")
 
     -- Wallpaper daemon + restore active wallpaper
     hl.exec_cmd("$HOME/.local/bin/akari-wallpaper --restore")

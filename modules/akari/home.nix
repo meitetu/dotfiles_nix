@@ -7,6 +7,24 @@
 let
   cfg = config.programs.akari;
   src = ../../modules/akari;
+
+  # Hyprland の設定 (autostart / keybinds / hypridle) は
+  # `$HOME/.local/bin/akari-*` を直接呼ぶため、スクリプトを配置する。
+  # `#!/usr/bin/env bash` を NixOS の bash に書き換えるため、
+  # store にコピーして patchShebangs を通す。
+  akariScripts = pkgs.runCommandLocal "akari-scripts" { } ''
+    mkdir -p $out/bin
+    cp -a ${src}/bin/. $out/bin/
+    chmod +x $out/bin/*
+    patchShebangs $out/bin
+  '';
+
+  scriptFiles = lib.listToAttrs (
+    map (name: {
+      name = ".local/bin/${name}";
+      value.source = "${akariScripts}/bin/${name}";
+    }) (builtins.attrNames (builtins.readDir "${src}/bin"))
+  );
 in {
   options.programs.akari = {
     enable = lib.mkEnableOption "Akari Hoshizaki desktop theme (home-manager)";
@@ -42,6 +60,14 @@ in {
     ];
 
     home.file = lib.mkMerge [
+      scriptFiles
+      # polkit 認証エージェント。NixOS では /usr/lib に無いので
+      # パッケージの libexec から ~/.local/bin にリンクし、
+      # akari-polkit がそれを見つけられるようにする。
+      {
+        ".local/bin/polkit-kde-authentication-agent-1".source =
+          "${pkgs.kdePackages.polkit-kde-agent-1}/libexec/polkit-kde-authentication-agent-1";
+      }
       (lib.mkIf cfg.enableHyprland {
         ".config/hypr/hyprland.lua".source = "${src}/config/hypr/hyprland.lua";
         ".config/hypr/modules".source = "${src}/config/hypr/modules";
