@@ -22,12 +22,29 @@
   # --------------------------------------------------------------------------
 
   # --------------------------------------------------------------------------
-  # Display manager
-  # GDM のサービス環境は PATH にシステムプロファイルを含まない。
-  # Hyprland 0.57 の start-hyprland は PATH から Hyprland を探すため、
-  # これがないと GDM ログイン時に「Unable to run session」で即終了する。
-  # ログインシェル相当の PATH を明示する。
+  # Display manager / session
+  #
+  # GDM は保存済みセッションが無い場合、全セッションディレクトリを
+  # アルファベット順に列挙して最初の .desktop を選ぶ (NoDisplay も考慮しない)。
+  # そのため GDM 自身の greeter 用ディレクトリにある gnome-greeter.desktop
+  # (Exec=gnome-session --session gnome-login) が選ばれてしまい、
+  # PATH に gnome-session が無いため spawn に失敗して
+  # 「Unable to run session」→「Session never registered」で GDM に戻る。
+  #
+  # 1. defaultSession を設定すると preStart の set-session が
+  #    AccountsService の Session を hyprland に書き、GDM がそれを読む。
+  # 2. 念のため GDM 自身のフォールバックセッションも hyprland にする。
   # --------------------------------------------------------------------------
+  services.displayManager.defaultSession = "hyprland";
+
+  services.displayManager.gdm.settings.daemon.FallbackSession = "hyprland";
+
+  # 検証用: ログイン確認後に削除する
+  services.displayManager.gdm.debug = true;
+
+  # GDM デーモン (greeter を起動する側) の PATH。
+  # /etc/pam/environment の PATH がユーザーセッションには効くが、
+  # デーモン側にもシステムプロファイルを持たせておく。
   systemd.services.display-manager.environment.PATH = lib.mkForce (
     "/run/wrappers/bin:"
     + "/run/current-system/sw/bin:"
