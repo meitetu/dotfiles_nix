@@ -42,8 +42,9 @@ in {
       type = lib.types.bool;
       default = false;
       description = ''
-        Install gaming extras (Steam, PrismLauncher, protonup-qt).
-        Steam is unfree; this also allows it.
+        Install gaming extras (Steam with gamescope session, PrismLauncher,
+        Heroic, Lutris, Wine, mangohud, gamemode).
+        Steam and Heroic are unfree; this also allows them.
       '';
     };
   };
@@ -222,17 +223,11 @@ in {
         lazygit
         shellcheck
         gh
-
-        # --- Gaming (free part) ------------------------------------------
-        gamemode
-        gamescope
-        mangohud
       ]
       ++ lib.optionals cfg.everydayApps (with pkgs; [
         firefox
         mpv
         imv
-        vlc
         telegram-desktop
         vesktop
         obs-studio
@@ -255,14 +250,48 @@ in {
         kdePackages.print-manager
       ])
       ++ lib.optionals cfg.gaming (with pkgs; [
-        steam
         prismlauncher
         protonup-qt
+        lutris
+        wineWow64Packages.stable
+        winetricks
+        heroic
+        mangohud
+        gamescope
+        vulkan-tools
+        mesa-demos
       ]);
 
-    # Steam is unfree
+    # ------------------------------------------------------------------------
+    # Gaming
+    # ------------------------------------------------------------------------
+    # gamemode: gamemoded を CAP_SYS_NICE 付きラッパーで起動し、
+    # CPU ガバナを performance に切り替えられるようにする。
+    programs.gamemode.enable = lib.mkIf cfg.gaming true;
+
+    # Steam は programs.steam 経由で入れる (udev ルール / 32bit ドライバ /
+    # gamescope セッションが一緒に入る)。
+    programs.steam = lib.mkIf cfg.gaming {
+      enable = true;
+      remotePlay.openFirewall = true;
+      localNetworkGameTransfers.openFirewall = true;
+      gamescopeSession.enable = true;
+    };
+
+    # ゲーム用の 32bit グラフィックス / コントローラ
+    hardware.steam-hardware.enable = lib.mkIf cfg.gaming true;
+
+    # Steam / PrismLauncher / Heroic は unfree
     nixpkgs.config.allowUnfreePredicate = pkg:
-      builtins.elem (lib.getName pkg) [ "steam" "steam-unwrapped" ];
+      builtins.elem (lib.getName pkg) [
+        "steam"
+        "steam-unwrapped"
+        "prismlauncher"
+        "prismlauncher-unwrapped"
+        "heroic"
+        "heroic-unwrapped"
+        "lutris"
+      ];
 
     # ------------------------------------------------------------------------
     # Wallpaper

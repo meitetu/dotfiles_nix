@@ -124,7 +124,7 @@
     # wallpaper = ../../assets/wallpaper.jpg;
     everydayApps = true;
     faceAuth = true;
-    gaming = false;
+    gaming = true;
   };
 
   # --------------------------------------------------------------------------
