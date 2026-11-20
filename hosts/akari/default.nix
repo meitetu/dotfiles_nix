@@ -155,14 +155,10 @@
 
     # CachyOS カーネルのバイナリキャッシュ (xddxdd/nix-cachyos-kernel)。
     # これが無いとカーネルを毎回フルビルドすることになる。
-    substituters = [
-      "https://cache.nixos.org/"
-      "https://cache.lantian.pub/lantian"
-    ];
-    trusted-public-keys = [
-      "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
-      "lantian:WVGO7vsRMSEN+h7Lp7kv6SAmrkEXgUGbbXm7jMDjBuQ="
-    ];
+    # cache.nixos.org は NixOS が mkAfter で自動追加するのでここには書かない
+    # (書くと重複する)。
+    substituters = [ "https://cache.lantian.pub/lantian" ];
+    trusted-public-keys = [ "lantian:WVGO7vsRMSEN+h7Lp7kv6SAmrkEXgUGbbXm7jMDjBuQ=" ];
   };
 
   nix.gc = {
