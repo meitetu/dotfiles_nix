@@ -226,7 +226,6 @@ in {
         gh
       ]
       ++ lib.optionals cfg.everydayApps (with pkgs; [
-        firefox
         floorp-bin
         mpv
         imv
