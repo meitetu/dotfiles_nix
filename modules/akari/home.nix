@@ -101,6 +101,25 @@ in {
       "fastfetch/akari-star.txt".source = "${src}/config/fastfetch/akari-star.txt";
       "fontconfig/fonts.conf".source = "${src}/config/fontconfig/fonts.conf";
       "fcitx5/conf/classicui.conf".source = "${src}/config/fcitx5/conf/classicui.conf";
+
+      # KDE アプリ (Dolphin / Kate / Ark ...) は GTK の settings.ini ではなく
+      # kdeglobals を見る。アイコンテーマとフォントをここで指定する。
+      # フォント名は fc-list の実名に合わせること ("JetBrains Mono" は存在しない)。
+      "kdeglobals".text = ''
+        [Icons]
+        Theme=Papirus-Dark
+
+        [General]
+        ColorScheme=BreezeDark
+        font=JetBrainsMono Nerd Font,10,-1,5,50,0,0,0,0,0
+        fixed=JetBrainsMono Nerd Font,10,-1,5,50,0,0,0,0,0
+        menuFont=JetBrainsMono Nerd Font,10,-1,5,50,0,0,0,0,0
+        toolBarFont=JetBrainsMono Nerd Font,9,-1,5,50,0,0,0,0,0
+        smallestReadableFont=JetBrainsMono Nerd Font,8,-1,5,50,0,0,0,0,0
+
+        [WM]
+        activeFont=JetBrainsMono Nerd Font,10,-1,5,50,0,0,0,0,0
+      '';
     };
 
     xdg.dataFile = lib.mkMerge [
