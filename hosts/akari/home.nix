@@ -66,6 +66,34 @@
     publicShare = "${config.home.homeDirectory}/Public";
   };
 
+  # --------------------------------------------------------------------------
+  # GTK / アイコン
+  #
+  # Papirus を全アプリのアイコンテーマにする。gtk.iconTheme は
+  # ~/.config/gtk-3.0/settings.ini と gtk-4.0 を作り、
+  # gsettings (org.gnome.desktop.interface icon-theme) も設定する。
+  # --------------------------------------------------------------------------
+  gtk = {
+    enable = true;
+    iconTheme = {
+      name = "Papirus-Dark";
+      package = pkgs.papirus-icon-theme;
+    };
+  };
+
+  # Qt アプリ (Dolphin, Kate など) も Papirus を参照するようにする。
+  # qt.platformTheme = "gtk3" で GTK 側の設定を引き継ぐ。
+  qt = {
+    enable = true;
+    platformTheme.name = "qt6ct";
+  };
+
+  # XDG_CURRENT_DESKTOP が Hyprland なので、GTK は自動で
+  # settings.ini を読む。念のため環境変数も入れておく。
+  home.sessionVariables = {
+    QT_QPA_PLATFORMTHEME = "qt6ct";
+  };
+
   # Let Home Manager install and manage itself.
   programs.home-manager.enable = true;
 }

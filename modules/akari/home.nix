@@ -65,6 +65,9 @@ in {
       quickshell
       kitty
       cava
+      # アイコンテーマ。ホスト側からも参照できるようにパッケージを入れる。
+      papirus-icon-theme
+      qt6Packages.qt6ct
     ];
 
     home.file = lib.mkMerge [

@@ -96,6 +96,18 @@ in {
       upower.enable = true;
     };
 
+    # ------------------------------------------------------------------------
+    # KWallet
+    #
+    # Dolphin の smb:// (NAS) や KDE アプリのパスワード保存に使われる。
+    # kwalletd が動いていないと Dolphin が
+    # "Communication with the local password server failed" で接続できない。
+    # ------------------------------------------------------------------------
+
+    # ログイン時に PAM 経由で kdewallet を自動アンロックする。
+    security.pam.services.gdm-password.kwallet.enable = true;
+    security.pam.services.login.kwallet.enable = true;
+
     # リムーバブルメディアで使うファイルシステム。
     # exfat: SD カード / Ventoy USB など。ntfs: Windows ドライブ
     # (6.18 カーネルでは ntfs3g が選ばれる)。
@@ -139,9 +151,16 @@ in {
       extraPortals = with pkgs; [
         xdg-desktop-portal-hyprland
         xdg-desktop-portal-gtk
+        # Dolphin (KDE アプリ) のパスワード保存に KWallet の portal が要る。
+        kdePackages.kwallet
       ];
       config.common.default = [ "hyprland" "gtk" ];
     };
+
+    # KWallet の D-Bus サービス (org.kde.kwalletd6) をシステムに登録する。
+    # これが無いと kwalletd6 が D-Bus 起動できず、Dolphin が
+    # "Communication with the local password server failed" になる。
+    services.dbus.packages = [ pkgs.kdePackages.kwallet ];
 
     # ------------------------------------------------------------------------
     # Japanese input (fcitx5 + Mozc)
@@ -249,6 +268,10 @@ in {
         hypridle
         hyprsunset
         kdePackages.polkit-kde-agent-1
+        # Dolphin の NAS (smb://) / KDE アプリのパスワード保存に必須。
+        # 無いと "Communication with the local password server failed" になる。
+        kdePackages.kwallet
+        kdePackages.kwallet-pam
         networkmanagerapplet
         pavucontrol
         playerctl
@@ -320,6 +343,9 @@ in {
         kdePackages.systemsettings
         kdePackages.kscreen
         kdePackages.print-manager
+
+        # --- アイコンテーマ ---------------------------------------------
+        papirus-icon-theme
       ])
       ++ lib.optionals cfg.gaming (with pkgs; [
         prismlauncher
