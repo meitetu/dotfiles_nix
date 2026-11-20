@@ -19,18 +19,26 @@
     # overlays.pinned を使うと、この flake がビルド時に使った nixpkgs と
     # 同じリビジョンになるためバイナリキャッシュが効く。
     nix-cachyos-kernel.url = "github:xddxdd/nix-cachyos-kernel/release";
+
+    # 音楽ストリーミングクライアント Sonora。
+    # stable ブランチは cachix にビルド済みがあり、ソースビルドを避けられる。
+    sonora.url = "github:sonorahq/sonora/stable";
   };
 
   # カーネルのバイナリキャッシュ (Lantian の Attic)。
   # これが無いと毎回カーネルをフルビルドすることになる (30分以上)。
   nixConfig = {
-    extra-substituters = [ "https://cache.lantian.pub/lantian" ];
+    extra-substituters = [
+      "https://cache.lantian.pub/lantian"
+      "https://sonora.cachix.org"
+    ];
     extra-trusted-public-keys = [
       "lantian:WVGO7vsRMSEN+h7Lp7kv6SAmrkEXgUGbbXm7jMDjBuQ="
+      "sonora.cachix.org-1:qbPeDsvZPbwUWHpQS5Oe0bjz5oHAVscHem+MCzwrc9Q="
     ];
   };
 
-  outputs = { self, nixpkgs, home-manager, gaze, nix-cachyos-kernel, ... }@inputs:
+  outputs = { self, nixpkgs, home-manager, gaze, nix-cachyos-kernel, sonora, ... }@inputs:
     let
       system = "x86_64-linux";
       lib = nixpkgs.lib;

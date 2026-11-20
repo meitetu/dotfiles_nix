@@ -7,7 +7,10 @@
 }:
 {
 
-  imports = [ ./hardware-configuration.nix ];
+  imports = [
+    ./hardware-configuration.nix
+    inputs.sonora.nixosModules.default
+  ];
 
   # --------------------------------------------------------------------------
   # Boot
@@ -161,8 +164,17 @@
     # これが無いとカーネルを毎回フルビルドすることになる。
     # cache.nixos.org は NixOS が mkAfter で自動追加するのでここには書かない
     # (書くと重複する)。
-    substituters = [ "https://cache.lantian.pub/lantian" ];
-    trusted-public-keys = [ "lantian:WVGO7vsRMSEN+h7Lp7kv6SAmrkEXgUGbbXm7jMDjBuQ=" ];
+    # CachyOS カーネルと Sonora のバイナリキャッシュ。
+    # これが無いと毎回ソースビルドになる (カーネル30分 / Sonora 1447 derivations)。
+    # cache.nixos.org は NixOS が mkAfter で自動追加するのでここには書かない。
+    substituters = [
+      "https://cache.lantian.pub/lantian"
+      "https://sonora.cachix.org"
+    ];
+    trusted-public-keys = [
+      "lantian:WVGO7vsRMSEN+h7Lp7kv6SAmrkEXgUGbbXm7jMDjBuQ="
+      "sonora.cachix.org-1:qbPeDsvZPbwUWHpQS5Oe0bjz5oHAVscHem+MCzwrc9Q="
+    ];
   };
 
   nix.gc = {
@@ -199,6 +211,11 @@
     gaming = true;
     vr = true;
   };
+
+  # --------------------------------------------------------------------------
+  # Sonora (音楽ストリーミングクライアント)
+  # --------------------------------------------------------------------------
+  programs.sonora.enable = true;
 
   # --------------------------------------------------------------------------
   # Misc
