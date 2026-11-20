@@ -25,12 +25,11 @@ QtObject {
         command: [
             "python3", "-c",
             "import configparser, glob, json, os, re\n" +
-            "dirs = [\n" +
-            "    os.path.expanduser('~/.local/share/applications'),\n" +
-            "    '/var/lib/flatpak/exports/share/applications',\n" +
-            "    '/usr/local/share/applications',\n" +
-            "    '/usr/share/applications',\n" +
-            "]\n" +
+            // NixOS ではアプリは XDG_DATA_DIRS 配下にあり /usr/share には無い。
+            "dirs = []\n" +
+            "for base in os.environ.get('XDG_DATA_DIRS', '/usr/local/share:/usr/share').split(':'):\n" +
+            "    if base: dirs.append(os.path.join(base, 'applications'))\n" +
+            "dirs.append(os.path.expanduser('~/.local/share/applications'))\n" +
             "seen = set()\n" +
             "items = []\n" +
             "for d in dirs:\n" +

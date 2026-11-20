@@ -57,6 +57,7 @@ in {
       wofi
       quickshell
       kitty
+      cava
     ];
 
     home.file = lib.mkMerge [
