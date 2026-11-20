@@ -14,7 +14,10 @@ mkdir -p "$STATE_DIR"
 
 ensure_daemon() {
     if command -v awww-daemon >/dev/null 2>&1; then
-        if ! pgrep -x awww-daemon >/dev/null 2>&1; then
+        # `pgrep -x awww-daemon` は効かない。Nix のラッパー経由だと
+        # comm が `.awww-daemon-wr` に切り詰められるため。
+        # `awww query` が通れば常駐済みと判断する。
+        if ! awww query >/dev/null 2>&1; then
             nohup awww-daemon --format xrgb >/dev/null 2>&1 &
             for _ in {1..25}; do
                 awww query >/dev/null 2>&1 && break
@@ -74,12 +77,21 @@ case "${1:---restore}" in
         notify-send -a "Wallpaper" "M3 単色背景を適用しました" "#1D0F12 (surface-dim)"
         ;;
     --restore)
+        # 状態ファイルに「単色」が保存されていても、programs.akari.wallpaper で
+        # 配備された既定壁紙 (~/.local/share/wallpapers/akari.jpg) があれば
+        # そちらを優先する。単色のまま起動して壁紙が出ない問題の対策。
         target="SOLID:$SOLID_COLOR"
         if [[ -f "$STATE_FILE" ]]; then
             saved="$(head -n 1 "$STATE_FILE")"
-            if [[ "$saved" == SOLID:* ]] || [[ -n "$saved" && -f "$saved" ]]; then
+            if [[ -n "$saved" && "$saved" != SOLID:* && -f "$saved" ]]; then
+                target="$saved"
+            elif [[ -f "$DEFAULT_WALL" ]]; then
+                target="$DEFAULT_WALL"
+            elif [[ "$saved" == SOLID:* ]]; then
                 target="$saved"
             fi
+        elif [[ -f "$DEFAULT_WALL" ]]; then
+            target="$DEFAULT_WALL"
         fi
         apply_wallpaper "$target"
         ;;
