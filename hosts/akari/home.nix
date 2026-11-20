@@ -8,7 +8,9 @@
   programs.akari = {
     enable = true;
     enableHyprland = true;
-    # wallpaper = ../../assets/wallpaper.jpg;
+    # WDDATA 上の壁紙。~/.local/share/wallpapers/akari.jpg に配置され、
+    # Hyprland (awww) / Hyprlock / Quickshell のロック画面が参照する。
+    wallpaper = "/mnt/WDDATA/Picture/149545359_p0.jpg";
   };
 
   # シェル

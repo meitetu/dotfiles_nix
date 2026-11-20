@@ -30,9 +30,16 @@ in {
     enable = lib.mkEnableOption "Akari Hoshizaki desktop theme (home-manager)";
 
     wallpaper = lib.mkOption {
-      type = lib.types.nullOr lib.types.path;
+      type = lib.types.nullOr lib.types.str;
       default = null;
-      description = "Wallpaper installed to ~/.local/share/wallpapers/akari.jpg.";
+      description = ''
+        Wallpaper image path (absolute, resolved at activation time).
+        Symlinked to ~/.local/share/wallpapers/akari.jpg so Hyprland,
+        Hyprlock and the Quickshell lock screen pick it up.
+        A plain string is used instead of `types.path` because the image may
+        live outside the Nix store (e.g. /mnt/WDDATA/...), which `types.path`
+        rejects in pure evaluation.
+      '';
     };
 
     enableHyprland = lib.mkOption {
@@ -98,9 +105,22 @@ in {
         "fcitx5/themes/akari-star".source =
           "${src}/local-share/fcitx5/themes/akari-star";
       }
-      (lib.mkIf (cfg.wallpaper != null) {
-        "wallpapers/akari.jpg".source = cfg.wallpaper;
-      })
     ];
+
+    # 壁紙は Nix 管理外 (NTFS など) にあることが多いので、store に取り込まず
+    # activation 時に symlink を張る。xdg.dataFile だと絶対パスを pure eval で
+    # 拒否されるため、ここだけ home.activation を使う。
+    home.activation.linkWallpaper = lib.mkIf (cfg.wallpaper != null) (
+      lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+        target="$HOME/.local/share/wallpapers/akari.jpg"
+        source=${lib.escapeShellArg cfg.wallpaper}
+        if [ -e "$source" ]; then
+          run mkdir -p "$(dirname "$target")"
+          run ln -sfn "$source" "$target"
+        else
+          echo "akari: wallpaper not found: $source" >&2
+        fi
+      ''
+    );
   };
 }
