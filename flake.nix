@@ -14,9 +14,23 @@
       url = "github:GunduLabs/gaze";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    # CachyOS カーネル (nixpkgs には無い)
+    # overlays.pinned を使うと、この flake がビルド時に使った nixpkgs と
+    # 同じリビジョンになるためバイナリキャッシュが効く。
+    nix-cachyos-kernel.url = "github:xddxdd/nix-cachyos-kernel/release";
   };
 
-  outputs = { self, nixpkgs, home-manager, gaze, ... }@inputs:
+  # カーネルのバイナリキャッシュ (Lantian の Attic)。
+  # これが無いと毎回カーネルをフルビルドすることになる (30分以上)。
+  nixConfig = {
+    extra-substituters = [ "https://cache.lantian.pub/lantian" ];
+    extra-trusted-public-keys = [
+      "lantian:WVGO7vsRMSEN+h7Lp7kv6SAmrkEXgUGbbXm7jMDjBuQ="
+    ];
+  };
+
+  outputs = { self, nixpkgs, home-manager, gaze, nix-cachyos-kernel, ... }@inputs:
     let
       system = "x86_64-linux";
       lib = nixpkgs.lib;

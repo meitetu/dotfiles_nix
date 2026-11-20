@@ -2,6 +2,7 @@
   config,
   lib,
   pkgs,
+  inputs,
   ...
 }:
 {
@@ -15,6 +16,22 @@
     systemd-boot.enable = true;
     efi.canTouchEfiVariables = true;
   };
+
+  # --------------------------------------------------------------------------
+  # CachyOS カーネル
+  #
+  # nixpkgs の linuxPackages の代わりに CachyOS のパッチ + チューニングを
+  # 当てたカーネルを使う。
+  #
+  # - overlays.pinned: この flake がビルド時に使った nixpkgs と一致するので
+  #   バイナリキャッシュ (cache.lantian.pub) が効く。
+  # - x86_64-v3: AVX2 世代以降向けの最適化ビルド。
+  #   i7-10700 (Comet Lake) は AVX2 対応なので v3 が使える。
+  #   もし起動しなくなったら `linux-cachyos-latest` (汎用) に戻す。
+  # --------------------------------------------------------------------------
+  nixpkgs.overlays = [ inputs.nix-cachyos-kernel.overlays.pinned ];
+
+  boot.kernelPackages = pkgs.cachyosKernels.linuxPackages-cachyos-latest-x86_64-v3;
 
   # --------------------------------------------------------------------------
   # Filesystems
@@ -135,6 +152,17 @@
   nix.settings = {
     experimental-features = [ "nix-command" "flakes" ];
     auto-optimise-store = true;
+
+    # CachyOS カーネルのバイナリキャッシュ (xddxdd/nix-cachyos-kernel)。
+    # これが無いとカーネルを毎回フルビルドすることになる。
+    substituters = [
+      "https://cache.nixos.org/"
+      "https://cache.lantian.pub/lantian"
+    ];
+    trusted-public-keys = [
+      "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
+      "lantian:WVGO7vsRMSEN+h7Lp7kv6SAmrkEXgUGbbXm7jMDjBuQ="
+    ];
   };
 
   nix.gc = {
