@@ -155,6 +155,37 @@ in {
         qt6Packages.fcitx5-configtool
         qt6Packages.fcitx5-qt
       ];
+
+      # 日本語入力の切り替えは半角/全角キー (Zenkaku_Hankaku)。
+      # 既定の Ctrl+Space も残しておく。
+      fcitx5.settings.globalOptions."Hotkey/TriggerKeys" = {
+        "0" = "Zenkaku_Hankaku";
+        "1" = "Control+space";
+      };
+
+      # 変換・無変換キーでも IME のオン/オフ・変換を操作できるようにする。
+      fcitx5.settings.globalOptions."Hotkey/EnableKey" = {
+        "0" = "Henkan";
+      };
+
+      # 入力メソッドのグループ。日本語 (mozc) と英語 (keyboard-us) を
+      # 半角/全角キーでトグルできる状態にしておく。
+      fcitx5.settings.inputMethod = {
+        "Groups/0" = {
+          Name = "デフォルト";
+          "Default Layout" = "us";
+          DefaultIM = "mozc";
+        };
+        "Groups/0/Items/0" = {
+          Name = "keyboard-us";
+          Layout = "";
+        };
+        "Groups/0/Items/1" = {
+          Name = "mozc";
+          Layout = "";
+        };
+        GroupOrder."0" = "デフォルト";
+      };
     };
 
     # ------------------------------------------------------------------------
