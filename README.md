@@ -104,7 +104,7 @@ gaze auth --verbose
 | `wallpaper` | `null` | 壁紙 (`/etc/akari/wallpaper.jpg` に配置) |
 | `everydayApps` | `true` | 日常アプリ一式 |
 | `faceAuth` | `true` | Gaze による顔認証 (sudo / polkit / hyprlock) |
-| `gaming` | `false` | Steam / PrismLauncher / protonup-qt |
+| `gaming` | `false` | Steam (gamescope セッション) / PrismLauncher / Heroic / Lutris / Wine / mangohud / gamemode |
 
 ## 壁紙
 
