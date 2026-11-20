@@ -41,22 +41,27 @@
   # --------------------------------------------------------------------------
   # 追加ディスク (自動マウント)
   #
-  # /mnt/WDDATA : WD 1TB HDD (/dev/sdb1, NTFS, label WDDATA)
-  # /mnt/Local  : KIOXIA SSD (/dev/sdc3, NTFS, label Local)
+  # /mnt/WDDATA : WD 1TB HDD (/dev/sda1, NTFS, label WDDATA)
+  # /mnt/Local  : KIOXIA SSD  (/dev/sdb3, NTFS, label Local)
   #
   # 内蔵ディスクなので起動時にマウントする。`nofail` を付けているので、
   # パーティションが未作成・故障などでも起動は止まらない。
   # マウントポイントは tmpfiles で作成する。
+  #
+  # ntfs-3g を使う理由:
+  #   ntfs3 (カーネルドライバ) は NTFS のセキュリティ記述子を尊重するため、
+  #   ボリュームのルートが Windows 側で Administrators 所有だと、uid= を
+  #   指定しても一般ユーザーでは書き込めない (ルート直下に新規作成できない)。
+  #   ntfs-3g は uid/gid/umask を素直に適用する。
   # --------------------------------------------------------------------------
   fileSystems."/mnt/WDDATA" = {
     device = "/dev/disk/by-label/WDDATA";
-    fsType = "ntfs3";
+    fsType = "ntfs-3g";
     options = [
       "rw"
       "uid=1000"
       "gid=100"
-      "dmask=0022"
-      "fmask=0133"
+      "umask=0002"
       "nofail"
       "x-systemd.device-timeout=10s"
     ];
@@ -64,13 +69,12 @@
 
   fileSystems."/mnt/Local" = {
     device = "/dev/disk/by-label/Local";
-    fsType = "ntfs3";
+    fsType = "ntfs-3g";
     options = [
       "rw"
       "uid=1000"
       "gid=100"
-      "dmask=0022"
-      "fmask=0133"
+      "umask=0002"
       "nofail"
       "x-systemd.device-timeout=10s"
     ];

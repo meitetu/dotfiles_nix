@@ -91,7 +91,7 @@ in {
     # (6.18 カーネルでは ntfs3g が選ばれる)。
     boot.supportedFilesystems = [
       "exfat"
-      "ntfs"
+      "ntfs-3g"
       "vfat"
     ];
 
