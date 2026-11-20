@@ -22,6 +22,50 @@
   # --------------------------------------------------------------------------
 
   # --------------------------------------------------------------------------
+  # 追加ディスク (自動マウント)
+  #
+  # /mnt/WDDATA : WD 1TB HDD (/dev/sdb1, NTFS, label WDDATA)
+  # /mnt/Local  : KIOXIA SSD (/dev/sdc3, NTFS, label Local)
+  #
+  # 内蔵ディスクなので起動時にマウントする。`nofail` を付けているので、
+  # パーティションが未作成・故障などでも起動は止まらない。
+  # マウントポイントは tmpfiles で作成する。
+  # --------------------------------------------------------------------------
+  fileSystems."/mnt/WDDATA" = {
+    device = "/dev/disk/by-label/WDDATA";
+    fsType = "ntfs3";
+    options = [
+      "rw"
+      "uid=1000"
+      "gid=100"
+      "dmask=0022"
+      "fmask=0133"
+      "nofail"
+      "x-systemd.device-timeout=10s"
+    ];
+  };
+
+  fileSystems."/mnt/Local" = {
+    device = "/dev/disk/by-label/Local";
+    fsType = "ntfs3";
+    options = [
+      "rw"
+      "uid=1000"
+      "gid=100"
+      "dmask=0022"
+      "fmask=0133"
+      "nofail"
+      "x-systemd.device-timeout=10s"
+    ];
+  };
+
+  systemd.tmpfiles.rules = [
+    "d /mnt 0755 root root -"
+    "d /mnt/WDDATA 0755 root root -"
+    "d /mnt/Local 0755 root root -"
+  ];
+
+  # --------------------------------------------------------------------------
   # Display manager / session
   #
   # GDM は保存済みセッションが無い場合、全セッションディレクトリを
