@@ -44,6 +44,26 @@
     unzip
   ];
 
+  # --------------------------------------------------------------------------
+  # XDG ユーザーディレクトリ
+  #
+  # ダウンロード / ピクチャ を WDDATA (NTFS, /mnt/WDDATA) に置く。
+  # ~/Downloads などは自動で作られるので、下の xdg.userDirs が
+  # シンボリックリンクを作る (home-manager の xdg.userDirs.createDirectories)。
+  # --------------------------------------------------------------------------
+  xdg.userDirs = {
+    enable = true;
+    createDirectories = true;
+    download = "/mnt/WDDATA/Download";
+    pictures = "/mnt/WDDATA/Picture";
+    desktop = "${config.home.homeDirectory}/Desktop";
+    documents = "${config.home.homeDirectory}/Documents";
+    music = "${config.home.homeDirectory}/Music";
+    videos = "${config.home.homeDirectory}/Videos";
+    templates = "${config.home.homeDirectory}/Templates";
+    publicShare = "${config.home.homeDirectory}/Public";
+  };
+
   # Let Home Manager install and manage itself.
   programs.home-manager.enable = true;
 }
