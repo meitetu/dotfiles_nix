@@ -95,7 +95,36 @@ in {
       "vfat"
     ];
 
-    networking.networkmanager.enable = true;
+    networking.networkmanager = {
+      enable = true;
+
+      # DNS は systemd-resolved に任せる。
+      # NetworkManager がリンクごとの DNS を D-Bus 経由で resolved に渡すので、
+      # DHCP が完了した時点で自動的に反映される (resolv.conf を手書き不要)。
+      dns = "systemd-resolved";
+
+      # DHCP が配る DNS (192.168.247.254 / .90) の .254 は EDNS クエリに
+      # FORMERR を返す。信頼できる DNS を先頭に置いておく。
+      insertNameservers = [
+        "1.1.1.1"
+        "8.8.8.8"
+      ];
+    };
+
+    # systemd-resolved: ローカル DNS スタブ (/etc/resolv.conf) を管理する。
+    # fallbackDns は DHCP から DNS が来なかった場合の保険。
+    services.resolved = {
+      enable = true;
+      settings.Resolve = {
+        FallbackDNS = [ "1.1.1.1" "8.8.8.8" ];
+        DNSSEC = "allow-downgrade";
+      };
+    };
+
+    # resolv.conf に edns0 を書かない。
+    # glibc が EDNS 付きで問い合わせると、上の壊れたルータが FORMERR を返し
+    # タイムアウトすることがあるため無効化する。
+    networking.resolvconf.dnsExtensionMechanism = false;
 
     security = {
       polkit.enable = true;
