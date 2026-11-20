@@ -47,6 +47,16 @@ in {
         Steam and Heroic are unfree; this also allows them.
       '';
     };
+
+    vr = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = ''
+        Install PCVR extras: WiVRn (OpenXR streaming to a standalone headset)
+        with WayVR (Wayland desktop inside VR) as the default application.
+        Requires the `gaming` option for Steam integration.
+      '';
+    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -311,6 +321,35 @@ in {
 
     # ゲーム用の 32bit グラフィックス / コントローラ
     hardware.steam-hardware.enable = lib.mkIf cfg.gaming true;
+
+    # ------------------------------------------------------------------------
+    # VR (WiVRn + WayVR)
+    # ------------------------------------------------------------------------
+    # WiVRn: スタンドアロン HMD (Quest など) に OpenXR をストリーミングする。
+    # Monado をランタイムとして同梱する。
+    services.wivrn = lib.mkIf cfg.vr {
+      enable = true;
+
+      # ヘッドセットから自動でサーバに繋げる
+      autoStart = true;
+
+      # WiVRn の TCP/UDP 9757 を開放 (ヘッドセットと PC が同一 LAN の場合)
+      openFirewall = true;
+
+      # 非同期リプロジェクション用に CAP_SYS_NICE を与える
+      highPriority = true;
+
+      # Steam のゲームをヘッドセット内のランチャーから起動できるようにする
+      steam.importOXRRuntimes = true;
+
+      # ヘッドセット内ランチャーで最初から WayVR を選べるようにする
+      config = {
+        enable = true;
+        json = {
+          application = [ pkgs.wayvr ];
+        };
+      };
+    };
 
     # Steam / PrismLauncher / Heroic は unfree
     nixpkgs.config.allowUnfreePredicate = pkg:
