@@ -736,6 +736,63 @@ PanelWindow {
                 }
             }
 
+            // Recording Capsule — 録画中だけ表示。クリックで停止。
+            Rectangle {
+                id: recCapsule
+                visible: ScreenRecorder.recording
+                height: 28
+                width: visible ? (recRow.implicitWidth + 24) : 0
+                anchors.verticalCenter: parent.verticalCenter
+                radius: Theme.shapeSm
+                color: recMouse.containsMouse ? Qt.darker(Theme.m3ErrorContainer, 1.15)
+                     : Theme.m3ErrorContainer
+
+                Row {
+                    id: recRow
+                    anchors.centerIn: parent
+                    spacing: 6
+
+                    Rectangle {
+                        width: 8
+                        height: 8
+                        radius: 4
+                        anchors.verticalCenter: parent.verticalCenter
+                        color: Theme.m3Error
+
+                        SequentialAnimation on opacity {
+                            running: ScreenRecorder.recording
+                            loops: Animation.Infinite
+                            NumberAnimation { to: 0.2; duration: 600 }
+                            NumberAnimation { to: 1.0; duration: 600 }
+                        }
+                    }
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "REC " + ScreenRecorder.elapsedText
+                        font.family: Theme.fontMono
+                        font.pixelSize: Theme.typeLabelMedium
+                        font.weight: Font.Medium
+                        color: Theme.m3OnErrorContainer
+                    }
+
+                    MaterialIcon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        name: "stop"
+                        iconSize: 15
+                        iconColor: Theme.m3OnErrorContainer
+                    }
+                }
+
+                MouseArea {
+                    id: recMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: ScreenRecorder.stop()
+                }
+            }
+
             // Clock Capsule (height 28, surface-container-high, shape/sm 8dp — toggles QuickSettings)
             Rectangle {
                 height: 28
