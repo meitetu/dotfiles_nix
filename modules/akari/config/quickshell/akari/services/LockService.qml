@@ -14,7 +14,22 @@ QtObject {
     property bool hasError: false
     property bool authenticating: false
     property bool faceScanning: false
+    // 顔認証を諦めてパスワード入力に切り替わったか。
+    // LockScreen.qml がこれを見て入力欄にフォーカスを移す。
+    property bool passwordFallback: false
     property string _pendingPassword: ""
+
+    // 顔認証に失敗したとき、パスワード入力へ確実に切り替える。
+    // これが無いと「顔認証だけが失敗して何も入力できない」状態になる。
+    function fallbackToPassword() {
+        if (!locked) return
+        faceScanning = false
+        passwordFallback = true
+        if (pwPam.active) {
+            pwPam.abort()
+        }
+        pwRestartTimer.restart()
+    }
 
     function refreshWallpaper() {
         if (!wallProc.running) wallProc.running = true
@@ -51,6 +66,7 @@ QtObject {
         hasError = false
         authenticating = false
         faceScanning = true
+        passwordFallback = false
         locked = true
 
         if (!pwPam.active) pwPam.start()
@@ -66,6 +82,7 @@ QtObject {
         hasError = false
         authenticating = false
         faceScanning = false
+        passwordFallback = false
         locked = false
     }
 
@@ -75,6 +92,7 @@ QtObject {
         hasError = false
         errorText = ""
         faceScanning = true
+        passwordFallback = false
         faceRestartTimer.restart()
     }
 
@@ -110,23 +128,33 @@ QtObject {
     }
 
     // 1. Gaze Face Authentication
+    //
+    // 注意: /etc/pam.d/hyprlock は security.pam.services.hyprlock.gaze で
+    // 「simultaneous」に設定されている。つまり 1 つの PAM スタックで
+    // 顔認証 (pam_gaze) とパスワード (pam_unix) の両方が走る。
+    // そのため "hyprlock-gaze" という別の PAM ファイルは存在しない。
+    // ここを hyprlock-gaze にすると
+    //   "Cannot start PamContext ... is not a file"
+    // となり、顔認証もパスワード入力へのフォールバックも機能しなくなる。
     property PamContext facePam: PamContext {
         configDirectory: "/etc/pam.d"
-        config: "hyprlock-gaze"
+        config: "hyprlock"
 
         onMessageChanged: {
             var msg = (message || "").toLowerCase()
-            if (msg.indexOf("look at the camera") >= 0) {
+            if (msg.indexOf("look at the camera") >= 0 || msg.indexOf("カメラ") >= 0) {
                 root.faceScanning = true
-            } else if (msg.indexOf("not recognized") >= 0 || msg.indexOf("not detected") >= 0 || msg.indexOf("timed out") >= 0 || msg.indexOf("too dark") >= 0) {
+            } else if (msg.indexOf("not recognized") >= 0 || msg.indexOf("not detected") >= 0 || msg.indexOf("timed out") >= 0 || msg.indexOf("too dark") >= 0 || msg.indexOf("認識") >= 0) {
                 root.faceScanning = false
             }
         }
 
+        // simultaneous 構成では、パスワード要求が来た時点で
+        // 顔認証は並行して走り続けている。ここで abort すると
+        // パスワード入力しかできなくなるので、止めない。
         onResponseRequiredChanged: {
             if (responseRequired) {
-                root.faceScanning = false
-                facePam.abort()
+                root.fallbackToPassword()
             }
         }
 
@@ -145,6 +173,7 @@ QtObject {
 
         onError: err => {
             root.faceScanning = false
+            root.fallbackToPassword()
         }
     }
 

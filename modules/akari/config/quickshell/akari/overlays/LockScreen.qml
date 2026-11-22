@@ -201,6 +201,13 @@ WlSessionLock {
                                             pwInput.text = LockService.inputText
                                         }
                                     }
+                                    // 顔認証が失敗してパスワード入力に切り替わったら、
+                                    // 入力欄へフォーカスを移す。
+                                    function onPasswordFallbackChanged() {
+                                        if (LockService.passwordFallback && pwInput) {
+                                            pwInput.forceActiveFocus()
+                                        }
+                                    }
                                 }
                                 onTextChanged: {
                                     if (LockService.inputText !== text) {
@@ -271,6 +278,11 @@ WlSessionLock {
                     function onInputTextChanged() {
                         if (secondaryKeyCatcher.text !== LockService.inputText) {
                             secondaryKeyCatcher.text = LockService.inputText
+                        }
+                    }
+                    function onPasswordFallbackChanged() {
+                        if (LockService.passwordFallback && secondaryKeyCatcher) {
+                            secondaryKeyCatcher.forceActiveFocus()
                         }
                     }
                 }

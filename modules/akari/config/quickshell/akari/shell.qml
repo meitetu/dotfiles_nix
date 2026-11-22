@@ -45,6 +45,11 @@ ShellRoot {
         function toggleDarkMode() { Theme.toggleDarkMode() }
         function toggleCava() { CavaService.toggle() }
 
+        function toggleRecording() { ScreenRecorder.toggle() }
+        function startRecording() { ScreenRecorder.start() }
+        function startRegionRecording() { ScreenRecorder.startRegion() }
+        function stopRecording() { ScreenRecorder.stop() }
+
         function showVolumeOsd() { AudioService.refreshAndShow("volume") }
         function showMicOsd() { AudioService.refreshAndShow("mic") }
         function showBrightnessOsd() { BrightnessService.refreshAndShow() }
