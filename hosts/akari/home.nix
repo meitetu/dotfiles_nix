@@ -10,7 +10,8 @@
     enableHyprland = true;
     # WDDATA 上の壁紙。~/.local/share/wallpapers/akari.jpg に配置され、
     # Hyprland (awww) / Hyprlock / Quickshell のロック画面が参照する。
-    wallpaper = "/mnt/WDDATA/Picture/149545359_p0.jpg";
+    # 壁紙は Picture/Wallpapers にまとめて置く運用 (写真と混ざらないように)。
+    wallpaper = "/mnt/WDDATA/Picture/Wallpapers/149545359_p0.jpg";
   };
 
   # シェル

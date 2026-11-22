@@ -102,14 +102,19 @@ case "${1:-help}" in
         exec "$HOME/.local/bin/akari-wofi" wallpaper
         ;;
     wallpaper-next)
-        # 登録ディレクトリ内の壁紙を順番に切り替える
+        # 壁紙専用フォルダ内の画像を順番に切り替える。
+        # 写真フォルダ (Picture 直下) とは分けている。
         mapfile -t walls < <(
-            find "$HOME/.local/share/wallpapers" /mnt/WDDATA/Picture /mnt/WDDATA/Wallpapers \
+            find \
+                /mnt/WDDATA/Picture/Wallpapers \
+                "$HOME/.local/share/wallpapers" \
+                "$HOME/Pictures/Wallpapers" \
                 -maxdepth 2 -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) \
                 2>/dev/null | sort -u
         )
         if [ "${#walls[@]}" -eq 0 ]; then
-            notify-send -a Wallpaper "壁紙が見つかりません" "~/.local/share/wallpapers か /mnt/WDDATA/Picture に画像を置いてね"
+            notify-send -a Wallpaper "壁紙が見つかりません" \
+                "/mnt/WDDATA/Picture/Wallpapers に画像を置いてね"
             exit 1
         fi
         current="$(head -n 1 "$HOME/.local/state/akari-theme/wallpaper" 2>/dev/null)"

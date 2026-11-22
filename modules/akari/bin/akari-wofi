@@ -64,13 +64,14 @@ case "${1:-drun}" in
         declare -A wall_map=()
         menu_lines=("$solid_label")
         # AKARI_WALLPAPER_DIRS で追加ディレクトリを指定できる (コロン区切り)
+        # 壁紙の検索先。上から順に見る。
+        # 画像は「専用フォルダ」に置く運用。Picture 直下のような
+        # 他の写真と混ざる場所は maxdepth で拾わないようにしている。
         search_dirs=(
+            "/mnt/WDDATA/Picture/Wallpapers"
             "$HOME/.local/share/wallpapers"
             "$HOME/Pictures/Wallpapers"
             "$HOME/画像"
-            # 壁紙・写真の置き場 (WDDATA は XDG のピクチャ先)
-            "/mnt/WDDATA/Picture"
-            "/mnt/WDDATA/Wallpapers"
         )
         if [[ -n "${AKARI_WALLPAPER_DIRS:-}" ]]; then
             IFS=':' read -r -a extra_dirs <<< "$AKARI_WALLPAPER_DIRS"
