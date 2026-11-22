@@ -100,5 +100,13 @@ ShellRoot {
         SysMonitor {}
     }
 
+    // デスクトップ左下の常時表示時計。
+    // 1920x1080 のモニタ (DP-3) にだけ出す。全モニタに出すなら
+    // model: Quickshell.screens にする。
+    Variants {
+        model: Quickshell.screens.filter(s => s.name === "DP-3")
+        DesktopClock {}
+    }
+
     LockScreen {}
 }
