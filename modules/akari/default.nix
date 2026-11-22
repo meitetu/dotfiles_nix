@@ -320,6 +320,12 @@ in {
         samba
         file-roller
         p7zip
+        # zip の作成 (7z/unzip はあるが zip コマンドが無かった)
+        zip
+        unzip
+        # Thunar の「展開」プラグインは Xfce 系のアーカイブマネージャを
+        # 優先して探す。file-roller だけだと認識されないことがある。
+        xarchiver
 
         # --- Shell / editor ----------------------------------------------
         zsh

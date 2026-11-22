@@ -102,6 +102,14 @@ in {
       "fontconfig/fonts.conf".source = "${src}/config/fontconfig/fonts.conf";
       "fcitx5/conf/classicui.conf".source = "${src}/config/fcitx5/conf/classicui.conf";
 
+      # Thunar の「展開」メニューが使うアーカイブマネージャ。
+      # これが無いと thunar-archive-plugin が
+      # "No suitable archive manager found" になる。
+      "xfce4/helpers.rc".text = ''
+        ArchiveManager=xarchiver
+        FileManager=thunar
+      '';
+
       # KDE アプリ (Dolphin / Kate / Ark ...) は GTK の settings.ini ではなく
       # kdeglobals を見る。アイコンテーマとフォントをここで指定する。
       # UI フォントは Noto Sans (JetBrains Mono はコード用なので使わない)。
