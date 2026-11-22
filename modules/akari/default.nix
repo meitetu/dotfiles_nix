@@ -230,10 +230,14 @@ in {
         liberation_ttf
       ];
       fontDir.enable = true;
+      # JetBrainsMono Nerd Font を UI フォントにする。
+      # 注意: ここが実質的な最終決定権を持つ。~/.config/fontconfig/fonts.conf
+      # のエイリアスより優先されるので、両方を揃えておく。
+      # ファミリ名は fc-list の実名 ("JetBrains Mono" は存在しない)。
       fontconfig.defaultFonts = {
         monospace = [ "JetBrainsMono Nerd Font" "Noto Sans Mono CJK JP" ];
-        sansSerif = [ "Noto Sans" "Noto Sans CJK JP" ];
-        serif = [ "Noto Serif" "Noto Serif CJK JP" ];
+        sansSerif = [ "JetBrainsMono Nerd Font" "Noto Sans CJK JP" ];
+        serif = [ "JetBrainsMono Nerd Font" "Noto Serif CJK JP" ];
         emoji = [ "Noto Color Emoji" ];
       };
     };
