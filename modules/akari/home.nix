@@ -104,21 +104,21 @@ in {
 
       # KDE アプリ (Dolphin / Kate / Ark ...) は GTK の settings.ini ではなく
       # kdeglobals を見る。アイコンテーマとフォントをここで指定する。
-      # フォント名は fc-list の実名に合わせること ("JetBrains Mono" は存在しない)。
+      # UI フォントは Noto Sans (JetBrains Mono はコード用なので使わない)。
       "kdeglobals".text = ''
         [Icons]
         Theme=Papirus-Dark
 
         [General]
         ColorScheme=BreezeDark
-        font=JetBrainsMono Nerd Font,10,-1,5,50,0,0,0,0,0
+        font=Noto Sans,10,-1,5,50,0,0,0,0,0
+        menuFont=Noto Sans,10,-1,5,50,0,0,0,0,0
+        toolBarFont=Noto Sans,9,-1,5,50,0,0,0,0,0
+        smallestReadableFont=Noto Sans,8,-1,5,50,0,0,0,0,0
         fixed=JetBrainsMono Nerd Font,10,-1,5,50,0,0,0,0,0
-        menuFont=JetBrainsMono Nerd Font,10,-1,5,50,0,0,0,0,0
-        toolBarFont=JetBrainsMono Nerd Font,9,-1,5,50,0,0,0,0,0
-        smallestReadableFont=JetBrainsMono Nerd Font,8,-1,5,50,0,0,0,0,0
 
         [WM]
-        activeFont=JetBrainsMono Nerd Font,10,-1,5,50,0,0,0,0,0
+        activeFont=Noto Sans,10,-1,5,50,0,0,0,0,0
       '';
     };
 

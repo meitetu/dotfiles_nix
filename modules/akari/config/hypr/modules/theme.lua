@@ -65,7 +65,7 @@ hl.config({
         },
         groupbar = {
             enabled = true,
-            font_family = "JetBrains Mono",
+            font_family = "Noto Sans",
             font_size = 12,
             font_weight_active = "medium",
             font_weight_inactive = "normal",

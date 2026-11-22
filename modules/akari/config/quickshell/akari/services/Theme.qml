@@ -58,10 +58,11 @@ QtObject {
     readonly property color m3Outline:              darkMode ? "#A9898C" : "#8E6F73"
     readonly property color m3OutlineVariant:       darkMode ? "#5A4043" : "#E2BEC1"
 
-    // Typography (English/ASCII/Numbers: JetBrains Mono -> Japanese fallback: Noto Sans CJK JP)
-    // フォントファミリ名は fc-list の実名に合わせる。
-    // "JetBrains Mono" は未インストールで Noto にフォールバックしていた。
-    readonly property string fontUi:                "JetBrainsMono Nerd Font"
+    // Typography
+    //   fontUi   : UI 全体。Noto Sans (日本語は Noto Sans CJK JP にフォールバック)
+    //   fontMono : 数値・時計・コードなど等幅が欲しい箇所。JetBrainsMono Nerd Font
+    // JetBrains Mono はコード用の等幅フォントなので UI には使わない。
+    readonly property string fontUi:                "Noto Sans"
     readonly property string fontMono:              "JetBrainsMono Nerd Font"
     readonly property string fontIcon:              "Material Symbols Outlined"
 
