@@ -101,16 +101,31 @@
   };
 
   # --------------------------------------------------------------------------
-  # 既定のファイルマネージャ
+  # 既定のアプリケーション
   #
   # Dolphin は KWallet 経由で SMB のパスワードを扱うが、この環境では
   # "Communication with the local password server failed" になるため
   # Thunar (gvfs 経由) を既定にする。
+  #
+  # ブラウザは floorp。以前 ~/.config/mimeapps.list に手で入っていた
+  # 内容をそのまま Home Manager 管理に移した (放置すると activation が
+  # "Existing file would be clobbered" で失敗する)。
   # --------------------------------------------------------------------------
   xdg.mimeApps = {
     enable = true;
     defaultApplications = {
       "inode/directory" = [ "thunar.desktop" ];
+      "x-scheme-handler/discord" = [ "vesktop.desktop" ];
+      "x-scheme-handler/http" = [ "floorp.desktop" ];
+      "x-scheme-handler/https" = [ "floorp.desktop" ];
+      "x-scheme-handler/chrome" = [ "floorp.desktop" ];
+      "text/html" = [ "floorp.desktop" ];
+      "application/x-extension-htm" = [ "floorp.desktop" ];
+      "application/x-extension-html" = [ "floorp.desktop" ];
+      "application/x-extension-shtml" = [ "floorp.desktop" ];
+      "application/xhtml+xml" = [ "floorp.desktop" ];
+      "application/x-extension-xhtml" = [ "floorp.desktop" ];
+      "application/x-extension-xht" = [ "floorp.desktop" ];
     };
   };
 
