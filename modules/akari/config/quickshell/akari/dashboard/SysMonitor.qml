@@ -146,101 +146,6 @@ PanelWindow {
                             }
                         }
 
-                        // ---- 画面録画トグル -----------------------------
-                        // クリックで全画面録画の開始/停止。
-                        // 録画中は赤く点滅して経過時間を表示する。
-                        Rectangle {
-                            height: 24
-                            width: recRow.implicitWidth + 20
-                            radius: Theme.shapeXs
-                            color: ScreenRecorder.recording
-                                ? Theme.m3ErrorContainer
-                                : (recMouse.containsMouse ? Theme.m3SurfaceContainerHighest : Theme.m3SurfaceContainerHigh)
-
-                            Row {
-                                id: recRow
-                                anchors.centerIn: parent
-                                spacing: 6
-
-                                Rectangle {
-                                    width: 8
-                                    height: 8
-                                    radius: 4
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    color: ScreenRecorder.recording ? Theme.m3Error : Theme.m3OnSurfaceVariant
-
-                                    // 録画中だけ点滅
-                                    SequentialAnimation on opacity {
-                                        running: ScreenRecorder.recording
-                                        loops: Animation.Infinite
-                                        NumberAnimation { to: 0.25; duration: 600 }
-                                        NumberAnimation { to: 1.0; duration: 600 }
-                                    }
-                                }
-
-                                Text {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: ScreenRecorder.recording
-                                        ? ("REC " + ScreenRecorder.elapsedText)
-                                        : "録画"
-                                    font.family: Theme.fontMono
-                                    font.pixelSize: Theme.typeLabelSmall
-                                    font.weight: Font.Medium
-                                    color: ScreenRecorder.recording ? Theme.m3OnErrorContainer : Theme.m3OnSurfaceVariant
-                                }
-                            }
-
-                            MouseArea {
-                                id: recMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: ScreenRecorder.toggle()
-                            }
-                        }
-
-                        // ---- 範囲指定で録画 -------------------------------
-                        Rectangle {
-                            height: 24
-                            width: regionRow.implicitWidth + 20
-                            radius: Theme.shapeXs
-                            color: regionMouse.containsMouse ? Theme.m3SurfaceContainerHighest : Theme.m3SurfaceContainerHigh
-
-                            Row {
-                                id: regionRow
-                                anchors.centerIn: parent
-                                spacing: 6
-
-                                MaterialIcon {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    name: "crop_free"
-                                    iconSize: 14
-                                    iconColor: Theme.m3OnSurfaceVariant
-                                }
-
-                                Text {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: "範囲"
-                                    font.family: Theme.fontUi
-                                    font.pixelSize: Theme.typeLabelSmall
-                                    font.weight: Font.Medium
-                                    color: Theme.m3OnSurfaceVariant
-                                }
-                            }
-
-                            MouseArea {
-                                id: regionMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    dashWin.close()
-                                    // slurp の選択が見えるよう、閉じてから少し待つ
-                                    regionDelay.restart()
-                                }
-                            }
-                        }
-
                         KeyBadge {
                             label: "Esc"
 
@@ -254,12 +159,7 @@ PanelWindow {
                 }
 
                 // 範囲選択はダッシュボードが閉じてから
-                Timer {
-                    id: regionDelay
-                    interval: 250
-                    repeat: false
-                    onTriggered: ScreenRecorder.startRegion()
-                }
+                // 範囲選択はダッシュボードが閉じてから
                 Rectangle { width: parent.width; height: 1; color: Theme.m3OutlineVariant }
 
                 // ============================================================

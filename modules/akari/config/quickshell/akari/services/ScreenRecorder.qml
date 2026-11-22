@@ -47,9 +47,14 @@ QtObject {
         var file = dir + "/rec-" + timestamp() + ".mp4"
         outputPath = file
         elapsedSec = 0
+        // モニタが複数あると wl-screenrec は -o/-g 必須で落ちる。
+        // フォーカス中のモニタ名を hyprctl から取って -o に渡す。
         recProc.command = [
             "bash", "-c",
-            "mkdir -p " + JSON.stringify(dir) + " && exec wl-screenrec -f " + JSON.stringify(file)
+            "mkdir -p " + JSON.stringify(dir) + " && "
+            + "mon=$(hyprctl monitors -j | jq -r '.[] | select(.focused) | .name' | head -n1); "
+            + "[ -n \"$mon\" ] || mon=$(hyprctl monitors -j | jq -r '.[0].name'); "
+            + "exec wl-screenrec -o \"$mon\" -f " + JSON.stringify(file)
         ]
         recProc.running = true
     }
