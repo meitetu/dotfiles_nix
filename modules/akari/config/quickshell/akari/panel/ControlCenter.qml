@@ -361,6 +361,232 @@ PanelWindow {
                                 }
                             }
                         }
+
+                        // ---- 2 段目: 画面録画 + 範囲録画 + スクショ ----------
+                        Row {
+                            width: parent.width
+                            spacing: Theme.space8
+                            readonly property real chipW: (width - Theme.space8 * 2) / 3
+
+                            // 全画面録画の開始/停止
+                            Rectangle {
+                                width: parent.chipW
+                                height: 36
+                                radius: Theme.shapeSm
+                                color: ScreenRecorder.recording
+                                    ? Theme.m3ErrorContainer
+                                    : (recChipMouse.containsMouse ? Theme.m3SurfaceContainerHighest : Theme.m3SurfaceContainerHigh)
+
+                                Row {
+                                    anchors.centerIn: parent
+                                    spacing: Theme.space8
+
+                                    Rectangle {
+                                        width: 8
+                                        height: 8
+                                        radius: 4
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        color: ScreenRecorder.recording ? Theme.m3Error : Theme.m3OnSurfaceVariant
+
+                                        SequentialAnimation on opacity {
+                                            running: ScreenRecorder.recording
+                                            loops: Animation.Infinite
+                                            NumberAnimation { to: 0.25; duration: 600 }
+                                            NumberAnimation { to: 1.0; duration: 600 }
+                                        }
+                                    }
+
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: ScreenRecorder.recording
+                                            ? ScreenRecorder.elapsedText
+                                            : "録画"
+                                        font.family: Theme.fontMono
+                                        font.pixelSize: Theme.typeLabelMedium
+                                        font.weight: Font.Medium
+                                        color: ScreenRecorder.recording ? Theme.m3OnErrorContainer : Theme.m3OnSurface
+                                    }
+                                }
+
+                                MouseArea {
+                                    id: recChipMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: ScreenRecorder.toggle()
+                                }
+                            }
+
+                            // 範囲を選んで録画
+                            Rectangle {
+                                width: parent.chipW
+                                height: 36
+                                radius: Theme.shapeSm
+                                color: regionChipMouse.containsMouse ? Theme.m3SurfaceContainerHighest : Theme.m3SurfaceContainerHigh
+
+                                Row {
+                                    anchors.centerIn: parent
+                                    spacing: Theme.space8
+
+                                    MaterialIcon {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        name: "crop_free"
+                                        iconSize: 16
+                                        iconColor: Theme.m3OnSurfaceVariant
+                                    }
+
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: "範囲録画"
+                                        font.family: Theme.fontUi
+                                        font.pixelSize: Theme.typeLabelMedium
+                                        font.weight: Font.Medium
+                                        color: Theme.m3OnSurface
+                                    }
+                                }
+
+                                MouseArea {
+                                    id: regionChipMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        ShellState.panelOpen = false
+                                        panelRegionDelay.restart()
+                                    }
+                                }
+                            }
+
+                            // スクリーンショット (範囲)
+                            Rectangle {
+                                width: parent.chipW
+                                height: 36
+                                radius: Theme.shapeSm
+                                color: shotChipMouse.containsMouse ? Theme.m3SurfaceContainerHighest : Theme.m3SurfaceContainerHigh
+
+                                Row {
+                                    anchors.centerIn: parent
+                                    spacing: Theme.space8
+
+                                    MaterialIcon {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        name: "photo_camera"
+                                        iconSize: 16
+                                        iconColor: Theme.m3OnSurfaceVariant
+                                    }
+
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: "スクショ"
+                                        font.family: Theme.fontUi
+                                        font.pixelSize: Theme.typeLabelMedium
+                                        font.weight: Font.Medium
+                                        color: Theme.m3OnSurface
+                                    }
+                                }
+
+                                MouseArea {
+                                    id: shotChipMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        ShellState.panelOpen = false
+                                        shotDelay.restart()
+                                    }
+                                }
+                            }
+                        }
+
+                        // ---- 3 段目: 壁紙 ---------------------------------
+                        Row {
+                            width: parent.width
+                            spacing: Theme.space8
+                            readonly property real chipW: (width - Theme.space8) / 2
+
+                            // 壁紙ピッカーを開く
+                            Rectangle {
+                                width: parent.chipW
+                                height: 36
+                                radius: Theme.shapeSm
+                                color: wallChipMouse.containsMouse ? Theme.m3SurfaceContainerHighest : Theme.m3SurfaceContainerHigh
+
+                                Row {
+                                    anchors.centerIn: parent
+                                    spacing: Theme.space8
+
+                                    MaterialIcon {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        name: "wallpaper"
+                                        iconSize: 16
+                                        iconColor: Theme.m3OnSurfaceVariant
+                                    }
+
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: "壁紙"
+                                        font.family: Theme.fontUi
+                                        font.pixelSize: Theme.typeLabelMedium
+                                        font.weight: Font.Medium
+                                        color: Theme.m3OnSurface
+                                    }
+                                }
+
+                                MouseArea {
+                                    id: wallChipMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        ShellState.panelOpen = false
+                                        wallpaperPickDelay.restart()
+                                    }
+                                }
+                            }
+
+                            // 次の壁紙へ
+                            Rectangle {
+                                width: parent.chipW
+                                height: 36
+                                radius: Theme.shapeSm
+                                color: wallNextChipMouse.containsMouse ? Theme.m3SurfaceContainerHighest : Theme.m3SurfaceContainerHigh
+
+                                Row {
+                                    anchors.centerIn: parent
+                                    spacing: Theme.space8
+
+                                    MaterialIcon {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        name: "skip_next"
+                                        iconSize: 16
+                                        iconColor: Theme.m3OnSurfaceVariant
+                                    }
+
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: "次の壁紙"
+                                        font.family: Theme.fontUi
+                                        font.pixelSize: Theme.typeLabelMedium
+                                        font.weight: Font.Medium
+                                        color: Theme.m3OnSurface
+                                    }
+                                }
+
+                                MouseArea {
+                                    id: wallNextChipMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        ShellState.panelOpen = false
+                                        Quickshell.execDetached([
+                                            "bash", "-c",
+                                            "$HOME/.local/bin/akari-ctl wallpaper-next"
+                                        ])
+                                    }
+                                }
+                            }
+                        }
                     }
 
                     // ========================================================
@@ -1246,6 +1472,35 @@ PanelWindow {
                         }
                     }
                 }
+            }
+
+            // パネルを閉じてから範囲選択 / スクショを走らせる。
+            // Flickable の外に置く (Column の高さ計算に影響させない)。
+            Timer {
+                id: panelRegionDelay
+                interval: 250
+                repeat: false
+                onTriggered: ScreenRecorder.startRegion()
+            }
+
+            Timer {
+                id: shotDelay
+                interval: 250
+                repeat: false
+                onTriggered: Quickshell.execDetached([
+                    "bash", "-c",
+                    "$HOME/.local/bin/akari-screenshot region"
+                ])
+            }
+
+            Timer {
+                id: wallpaperPickDelay
+                interval: 250
+                repeat: false
+                onTriggered: Quickshell.execDetached([
+                    "bash", "-c",
+                    "$HOME/.local/bin/akari-wofi wallpaper"
+                ])
             }
         }
     }

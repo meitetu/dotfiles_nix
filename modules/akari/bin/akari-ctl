@@ -97,6 +97,31 @@ case "${1:-help}" in
     cava-toggle)
         qs_call toggleCava || true
         ;;
+    wallpaper)
+        # 壁紙ピッカー (wofi) を開く
+        exec "$HOME/.local/bin/akari-wofi" wallpaper
+        ;;
+    wallpaper-next)
+        # 登録ディレクトリ内の壁紙を順番に切り替える
+        mapfile -t walls < <(
+            find "$HOME/.local/share/wallpapers" /mnt/WDDATA/Picture /mnt/WDDATA/Wallpapers \
+                -maxdepth 2 -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) \
+                2>/dev/null | sort -u
+        )
+        if [ "${#walls[@]}" -eq 0 ]; then
+            notify-send -a Wallpaper "壁紙が見つかりません" "~/.local/share/wallpapers か /mnt/WDDATA/Picture に画像を置いてね"
+            exit 1
+        fi
+        current="$(head -n 1 "$HOME/.local/state/akari-theme/wallpaper" 2>/dev/null)"
+        idx=0
+        for i in "${!walls[@]}"; do
+            if [ "$(readlink -f "${walls[$i]}")" = "$(readlink -f "$current" 2>/dev/null)" ]; then
+                idx=$(( (i + 1) % ${#walls[@]} ))
+                break
+            fi
+        done
+        exec "$HOME/.local/bin/akari-wallpaper" "${walls[$idx]}"
+        ;;
     ime-toggle)
         fcitx5-remote -t >/dev/null 2>&1 || true
         ;;
@@ -156,6 +181,6 @@ case "${1:-help}" in
         fi
         ;;
     *)
-        echo "Usage: akari-ctl {shell-start|shell-reload|shell-stop|launcher-toggle|panel-toggle|power-toggle|cheatsheet-toggle|sysmon-toggle|bar-toggle|tray-toggle|dnd-toggle|dark-toggle|ime-toggle|volume-up|volume-down|volume-mute|mic-mute|mic-up|mic-down|brightness-up|brightness-down|nightlight-toggle|nogap-toggle}"
+        echo "Usage: akari-ctl {shell-start|shell-reload|shell-stop|launcher-toggle|panel-toggle|power-toggle|cheatsheet-toggle|sysmon-toggle|bar-toggle|tray-toggle|dnd-toggle|dark-toggle|ime-toggle|wallpaper|wallpaper-next|volume-up|volume-down|volume-mute|mic-mute|mic-up|mic-down|brightness-up|brightness-down|nightlight-toggle|nogap-toggle}"
         ;;
 esac

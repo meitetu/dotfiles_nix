@@ -21,6 +21,7 @@ hl.bind(mainMod .. " + V",      hl.dsp.exec_cmd(bin .. "/akari-wofi clip"))
 hl.bind(mainMod .. " + PERIOD", hl.dsp.exec_cmd(bin .. "/akari-wofi emoji"))
 hl.bind(mainMod .. " + SLASH",  hl.dsp.exec_cmd(bin .. "/akari-wofi emoji"))
 hl.bind(mainMod .. " + Y",      hl.dsp.exec_cmd(bin .. "/akari-wofi wallpaper"))
+hl.bind(mainMod .. " + SHIFT + Y", hl.dsp.exec_cmd(bin .. "/akari-ctl wallpaper-next"))
 
 -- Quickshell Panels & Overlays
 hl.bind(mainMod .. " + N",      hl.dsp.exec_cmd(bin .. "/akari-ctl panel-toggle"))

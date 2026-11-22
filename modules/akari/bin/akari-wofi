@@ -68,6 +68,9 @@ case "${1:-drun}" in
             "$HOME/.local/share/wallpapers"
             "$HOME/Pictures/Wallpapers"
             "$HOME/画像"
+            # 壁紙・写真の置き場 (WDDATA は XDG のピクチャ先)
+            "/mnt/WDDATA/Picture"
+            "/mnt/WDDATA/Wallpapers"
         )
         if [[ -n "${AKARI_WALLPAPER_DIRS:-}" ]]; then
             IFS=':' read -r -a extra_dirs <<< "$AKARI_WALLPAPER_DIRS"
