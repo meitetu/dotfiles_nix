@@ -56,6 +56,12 @@
   xdg.userDirs = {
     enable = true;
     createDirectories = true;
+
+    # stateVersion 25.11 では旧既定の true が使われる。
+    # 警告を消すために明示する。true だと XDG_DOWNLOAD_DIR などが
+    # 環境変数にも入り、シェルやアプリから $XDG_DOWNLOAD_DIR が使える。
+    setSessionVariables = true;
+
     download = "/mnt/WDDATA/Download";
     pictures = "/mnt/WDDATA/Picture";
     desktop = "${config.home.homeDirectory}/Desktop";
