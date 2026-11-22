@@ -12,7 +12,7 @@ hl.bind(mainMod .. " + RETURN", hl.dsp.exec_cmd("kitty"))
 hl.bind(mainMod .. " + R",      hl.dsp.exec_cmd(bin .. "/akari-wofi drun"))
 hl.bind(mainMod .. " + SPACE",  hl.dsp.exec_cmd(bin .. "/akari-wofi drun"))
 hl.bind(mainMod .. " + SHIFT + R", hl.dsp.exec_cmd(bin .. "/akari-wofi run"))
-hl.bind(mainMod .. " + E",      hl.dsp.exec_cmd("dolphin"))
+hl.bind(mainMod .. " + E",      hl.dsp.exec_cmd("thunar"))
 hl.bind(mainMod .. " + B",      hl.dsp.exec_cmd("floorp"))
 hl.bind(mainMod .. " + L",      hl.dsp.exec_cmd(bin .. "/akari-ctl lock"))
 

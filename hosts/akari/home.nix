@@ -100,6 +100,20 @@
     QT_QPA_PLATFORMTHEME = "qt6ct";
   };
 
+  # --------------------------------------------------------------------------
+  # 既定のファイルマネージャ
+  #
+  # Dolphin は KWallet 経由で SMB のパスワードを扱うが、この環境では
+  # "Communication with the local password server failed" になるため
+  # Thunar (gvfs 経由) を既定にする。
+  # --------------------------------------------------------------------------
+  xdg.mimeApps = {
+    enable = true;
+    defaultApplications = {
+      "inode/directory" = [ "thunar.desktop" ];
+    };
+  };
+
   # Let Home Manager install and manage itself.
   programs.home-manager.enable = true;
 }

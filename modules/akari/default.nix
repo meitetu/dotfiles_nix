@@ -83,6 +83,7 @@ in {
 
       # リムーバブルメディアの列挙・ゴミ箱などのユーザー空間
       # ファイルシステム支援 (gvfs は udisks2 も有効化する)。
+      # Thunar の smb:// は gvfs の gvfsd-smb 経由で動く。
       gvfs.enable = true;
 
       pipewire = {
@@ -306,6 +307,12 @@ in {
         smartmontools
         wlr-randr
         xdg-utils
+        # `gio` と `gsettings`。
+        # gio は gvfs のマウント操作 (gio mount smb://...) に、
+        # gsettings は Quickshell の Theme.qml が使う。
+        glib
+        # SMB クライアント本体。gvfsd-smb が裏で使う。
+        samba
         file-roller
         p7zip
 
@@ -335,7 +342,12 @@ in {
         remmina
 
         # --- KDE applications -------------------------------------------
-        kdePackages.dolphin
+        # Dolphin は KWallet 経由で SMB のパスワードを扱うが、この環境では
+        # "Communication with the local password server failed" で接続できない。
+        # ファイルマネージャは Thunar (gvfs 経由) に任せる。
+        thunar
+        thunar-archive-plugin
+        thunar-volman
         kdePackages.kate
         kdePackages.ark
         kdePackages.spectacle
