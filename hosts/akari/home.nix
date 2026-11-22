@@ -64,7 +64,10 @@
 
     download = "/mnt/WDDATA/Download";
     pictures = "/mnt/WDDATA/Picture";
-    desktop = "${config.home.homeDirectory}/Desktop";
+
+    # デスクトップは使わない。XDG_DESKTOP_DIR を $HOME にしておくと
+    # サイドバーに "Desktop" が出ない (xdg.userDirs に null は渡せない)。
+    desktop = "${config.home.homeDirectory}";
     documents = "${config.home.homeDirectory}/Documents";
     music = "${config.home.homeDirectory}/Music";
     videos = "${config.home.homeDirectory}/Videos";
@@ -98,6 +101,22 @@
   # settings.ini を読む。念のため環境変数も入れておく。
   home.sessionVariables = {
     QT_QPA_PLATFORMTHEME = "qt6ct";
+  };
+
+  # --------------------------------------------------------------------------
+  # Thunar / GTK のサイドバー ("場所")
+  #
+  # 並び順はこのファイルの順序どおり。
+  # XDG のダウンロード/ピクチャは user-dirs から自動で出るので重複させない。
+  # --------------------------------------------------------------------------
+  xdg.configFile."gtk-3.0/bookmarks" = {
+    force = true;
+    text = ''
+      file:///mnt/WDDATA WDDATA
+      file:///mnt/Local Local
+      file:///mnt/WDDATA/Download Download
+      file:///mnt/WDDATA/Picture Picture
+    '';
   };
 
   # --------------------------------------------------------------------------
