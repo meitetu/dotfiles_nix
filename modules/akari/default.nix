@@ -285,14 +285,19 @@ in {
         wireplumber
         libnotify
 
-        # --- Clipboard / screenshots -------------------------------------
+        # --- Clipboard / screenshots / recording -------------------------
         wl-clipboard
         cliphist
         wl-clip-persist
         grim
         slurp
-        wf-recorder
         satty
+        # 撮ったスクショにその場で注釈を入れる (grim と組み合わせる)
+        swappy
+        # 画面録画。VAAPI ハードウェアエンコードに強い (wf-recorder と併用可)
+        wl-screenrec
+        # 動画/音声のダウンロード。VRChat の動画 URL の確認にも使える
+        yt-dlp
 
         # --- Utilities ---------------------------------------------------
         jq
@@ -326,7 +331,6 @@ in {
         tmux
         fzf
         zoxide
-        direnv
         lazygit
         shellcheck
         gh
@@ -383,6 +387,19 @@ in {
     # gamemode: gamemoded を CAP_SYS_NICE 付きラッパーで起動し、
     # CPU ガバナを performance に切り替えられるようにする。
     programs.gamemode.enable = lib.mkIf cfg.gaming true;
+
+    # ------------------------------------------------------------------------
+    # direnv + nix-direnv
+    #
+    # `cd` するだけで flake/devShell 環境に入る。
+    # プロジェクト直下に .envrc を置いて `direnv allow` する運用。
+    # ------------------------------------------------------------------------
+    programs.direnv = {
+      enable = true;
+      nix-direnv.enable = true;
+      # シェル統合は Home Manager 側 (zsh) で有効化する。
+      # ここで enableZshIntegration を立てると両方から書き込まれて衝突する。
+    };
 
     # Steam は programs.steam 経由で入れる (udev ルール / 32bit ドライバ /
     # gamescope セッションが一緒に入る)。

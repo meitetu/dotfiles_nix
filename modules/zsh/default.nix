@@ -48,6 +48,14 @@ in {
       ripgrep
     ];
 
+    # direnv: `cd` しただけで .envrc / flake 環境に入る。
+    # nix-direnv は NixOS 側 (programs.direnv) で有効化している。
+    programs.direnv = {
+      enable = true;
+      enableZshIntegration = true;
+      nix-direnv.enable = true;
+    };
+
     # sheldon のプラグイン定義
     xdg.configFile."sheldon/plugins.toml".source = ./plugins.toml;
 
