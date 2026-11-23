@@ -12,6 +12,13 @@ hl.env("XCURSOR_THEME", "nanahira")
 hl.env("XCURSOR_SIZE", "24")
 hl.env("HYPRCURSOR_SIZE", "24")
 
+-- Thunar plugins
+-- Thunar は THUNARX_DIRS が未設定だと自分自身の store パス配下の
+-- lib/thunarx-3 しか読まない。thunar-archive-plugin は別パッケージなので
+-- そこに無く、右クリックの「展開」が出ない。
+-- システムプロファイルの thunarx-3 には全プラグインがリンクされている。
+hl.env("THUNARX_DIRS", "/run/current-system/sw/lib/thunarx-3")
+
 -- Toolkit Backends
 hl.env("GDK_BACKEND", "wayland,x11,*")
 hl.env("QT_QPA_PLATFORM", "wayland;xcb")

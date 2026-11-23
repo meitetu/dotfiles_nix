@@ -271,10 +271,10 @@ in {
     # ------------------------------------------------------------------------
     # Packages
     # ------------------------------------------------------------------------
-    # Thunar の「展開」メニューは libexec/thunar-archive-plugin/*.tap を探す。
-    # NixOS はデフォルトで /libexec を /run/current-system/sw にリンクしないため、
-    # xarchiver の xarchiver.tap が見つからず
-    # "No suitable archive manager found" になる。
+    # Thunar の「展開」メニューは thunar-archive-plugin が提供する。
+    # 有効化には THUNARX_DIRS が必要 (config/hypr/modules/env.lua で設定)。
+    # ここでは thunar-archive-plugin 同梱の *.tap を参照できるよう
+    # libexec をリンクしておく。
     environment.pathsToLink = [ "/libexec" ];
 
     environment.systemPackages = with pkgs;
