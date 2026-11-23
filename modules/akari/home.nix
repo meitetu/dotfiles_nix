@@ -110,6 +110,23 @@ in {
         FileManager=thunar
       '';
 
+      # nwg-displays の保存先を user-monitors.lua にする。
+      # 既定は ~/.config/hypr/monitors.lua で、これは
+      # modules/monitors.lua (リポジトリ管理) に読まれないため、
+      # GUI で変えても反映されない。user-monitors.lua なら
+      # modules/monitors.lua が最優先で読み込む。
+      "applications/nwg-displays.desktop".text = ''
+        [Desktop Entry]
+        Type=Application
+        Name=Displays Settings
+        Comment=Output configuration utility
+        Exec=nwg-displays -m %h/.config/hypr/user-monitors.lua
+        Icon=nwg-displays
+        Terminal=false
+        Categories=Settings;DesktopSettings;GTK;
+        Keywords=monitor;display;screen;resolution;
+      '';
+
       # KDE アプリ (Dolphin / Kate / Ark ...) は GTK の settings.ini ではなく
       # kdeglobals を見る。アイコンテーマとフォントをここで指定する。
       # UI フォントは Noto Sans (JetBrains Mono はコード用なので使わない)。

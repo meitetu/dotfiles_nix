@@ -1,13 +1,31 @@
 -- ============================================================================
 -- Monitor Layout
--- Left:  DP-1 (Dell S2421HS, 1920x1080, Primary)
--- Right: DP-2 (Dell E1916H, 1366x768)
 --
--- 2026-11 にケーブルを挿し替えて DP-3 -> DP-2 になった。
--- 解像度は接続順ではなく出力名で固定しているので、
--- 1920x1080 の S2421HS が DP-1、1366x768 の E1916H が DP-2。
+-- 優先順位:
+--   1. ~/.config/hypr/user-monitors.lua  (nwg-displays の出力。あれば最優先)
+--   2. このファイル末尾のハードコード (フォールバック)
+--
+-- nwg-displays で配置を変えたら、保存先を user-monitors.lua にしてね:
+--   nwg-displays -m ~/.config/hypr/user-monitors.lua
+-- そうすればこのファイルの既定値より後に適用される。
 -- ============================================================================
 
+local user_monitors = os.getenv("HOME") .. "/.config/hypr/user-monitors.lua"
+local f = io.open(user_monitors, "r")
+if f then
+    f:close()
+    -- nwg-displays の生成物は hl.monitor({...}) を並べた Lua。
+    -- ここで先に適用し、下のフォールバックより優先させる。
+    local ok, err = pcall(dofile, user_monitors)
+    if not ok then
+        print("akari: failed to load " .. user_monitors .. ": " .. tostring(err))
+    end
+    return
+end
+
+-- ---- フォールバック (user-monitors.lua が無いときだけ使う) ----------------
+-- Left:  DP-1 (Dell S2421HS, 1920x1080, Primary)
+-- Right: DP-2 (Dell E1916H, 1366x768)
 hl.monitor({
     output   = "DP-1",
     mode     = "1920x1080@60.00",
