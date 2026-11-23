@@ -129,6 +129,11 @@
     QT_QPA_PLATFORMTHEME = "qt6ct";
   };
 
+  # Home Manager が ~/.local/bin に置くスクリプト (akari-ctl など) を
+  # 引数なしで呼べるようにする。XDG 的には ~/.local/bin は
+  # ユーザーの実行ファイル置き場だが、PATH は自動では入らない。
+  home.sessionPath = [ "$HOME/.local/bin" ];
+
   # --------------------------------------------------------------------------
   # Thunar / GTK のサイドバー ("場所")
   #
