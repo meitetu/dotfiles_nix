@@ -115,6 +115,11 @@
         general = "Noto Sans,10,-1,5,50,0,0,0,0,0";
         fixed = "JetBrainsMono Nerd Font,10,-1,5,50,0,0,0,0,0";
       };
+      # Qt アプリのカーソル。Qt は XCURSOR_THEME も見るが、
+      # 環境変数が無い経路 (KDE の D-Bus 経由など) もあるので明示する。
+      Interface = {
+        cursor_theme = "nanahira";
+      };
     };
   };
 
@@ -137,6 +142,17 @@
       file:///mnt/Local Local
       file:///mnt/WDDATA/Download Download
       file:///mnt/WDDATA/Picture Picture
+    '';
+  };
+
+  # KDE 系アプリのカーソル。XCURSOR_THEME が効かない経路があるため明示する。
+  # (kcm_cursor の「適用」と同じ場所)
+  xdg.configFile."kcminputrc" = {
+    force = true;
+    text = ''
+      [Mouse]
+      cursorTheme=nanahira
+      cursorSize=24
     '';
   };
 

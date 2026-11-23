@@ -39,6 +39,9 @@ cursors_dir="$out/$theme_name/cursors"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
+# 前回の生成物が残っていると、symlink の張り替えで循環リンクになる
+# (crosshair -> crosshair 等)。毎回まっさらから作り直す。
+rm -rf "${cursors_dir:?}"
 mkdir -p "$cursors_dir"
 
 # --- Windows の標準カーソル順を Xcursor の代表名に割り当てる ----------------
@@ -63,19 +66,32 @@ declare -A role_of=(
 )
 
 # --- Xcursor の別名 (代表名 -> 別名の一覧) ----------------------------------
+# アプリやツールキットが参照する名前は統一されていない。別名が無いと
+# index.theme の Inherits (Adwaita) にフォールバックし、その場面だけ
+# デフォルトのカーソルが出る。Adwaita が持つ名前はすべてここで埋める。
+#
+# nanahira には「手のひら」「拡大鏡」の絵が無いため、意味が近い矢印に寄せる:
+#   手のひら (grab/grabbing/hand1) -> fleur (移動)
+#   指差し   (pointer/hand2)        -> left_ptr
+#   拡大鏡   (zoom-in/out)          -> crosshair
 declare -A aliases=(
-  [left_ptr]="default arrow top_left_arrow"
-  [question_arrow]="help whats_this"
+  # 標準の矢印
+  [left_ptr]="default arrow alias pointer hand2 context-menu copy top_left_arrow"
+  [question_arrow]="help whats_this dnd-ask"
   [watch]="wait progress"
   [left_ptr_watch]="half-busy"
-  [crosshair]="cross cross_reverse tcross"
+  # 十字 (セル選択・拡大鏡もここへ)
+  [crosshair]="cross cross_reverse tcross X_cursor cell diamond_cross zoom-in zoom-out"
   [xterm]="text ibeam vertical-text"
   [not-allowed]="forbidden no-drop circle"
-  [sb_v_double_arrow]="ns-resize size_ver v_double_arrow row-resize top_side bottom_side"
-  [sb_h_double_arrow]="ew-resize size_hor h_double_arrow col-resize left_side right_side"
-  [bd_double_arrow]="nwse-resize size_fdiag top_left_corner bottom_right_corner"
-  [fd_double_arrow]="nesw-resize size_bdiag top_right_corner bottom_left_corner"
-  [fleur]="move all-scroll size_all"
+  # 上下/左右のリサイズ。n/s/e/w の単方向も含める。
+  [sb_v_double_arrow]="ns-resize size_ver v_double_arrow row-resize top_side bottom_side n-resize s-resize"
+  [sb_h_double_arrow]="ew-resize size_hor h_double_arrow col-resize left_side right_side e-resize w-resize"
+  # 斜めのリサイズ
+  [bd_double_arrow]="nwse-resize size_fdiag top_left_corner bottom_right_corner nw-resize se-resize"
+  [fd_double_arrow]="nesw-resize size_bdiag top_right_corner bottom_left_corner ne-resize sw-resize"
+  # 移動。手のひら系は絵が無いのでここに寄せる。
+  [fleur]="move all-scroll size_all all-resize grab grabbing hand1"
   [dnd-move]="dnd-none"
   [up_arrow]="center_ptr"
 )
