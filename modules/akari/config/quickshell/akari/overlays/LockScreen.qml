@@ -49,6 +49,17 @@ WlSessionLock {
             else secondaryKeyCatcher.forceActiveFocus()
         }
 
+        // 顔認証が終わって入力欄が有効になったら、そちらへフォーカスを移す。
+        Connections {
+            target: LockService
+            function onFaceScanningChanged() {
+                if (!LockService.faceScanning && LockService.passwordFallback) {
+                    if (lockSurface.isPrimaryWide) pwInput.forceActiveFocus()
+                    else secondaryKeyCatcher.forceActiveFocus()
+                }
+            }
+        }
+
         // ====================================================================
         // Desktop Wallpaper Background (same image as live desktop)
         // ====================================================================
@@ -169,7 +180,10 @@ WlSessionLock {
                                 anchors.left: faceStateIcon.right
                                 anchors.leftMargin: Theme.space8
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: LockService.faceScanning ? "顔認証中 / パスワード" : "パスワード"
+                                // 顔認証中はパスワードを受け付けない (gaze の
+                                // 会話が simultaneous ではないため)。表示も
+                                // それに合わせて切り替える。
+                                text: LockService.faceScanning ? "顔認証中…" : "パスワード"
                                 font.family: Theme.fontUi
                                 font.pixelSize: Theme.typeBodySmall
                                 color: Theme.m3OnSurfaceVariant
@@ -193,6 +207,10 @@ WlSessionLock {
                                 color: Theme.m3OnSurface
                                 cursorVisible: activeFocus
                                 clip: true
+                                // 顔認証中は gaze がパスワードプロンプトを
+                                // 出していないので、入力できても送れない。
+                                // 誤操作を防ぐため無効化する。
+                                enabled: !LockService.faceScanning
 
                                 Connections {
                                     target: LockService

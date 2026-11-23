@@ -20,15 +20,16 @@ QtObject {
     property string _pendingPassword: ""
 
     // 顔認証に失敗したとき、パスワード入力へ確実に切り替える。
-    // これが無いと「顔認証だけが失敗して何も入力できない」状態になる。
+    // gaze は同時実行を許さないので、パスワード用の会話は
+    // facePam が完全に終わってから start する。
     function fallbackToPassword() {
         if (!locked) return
         faceScanning = false
         passwordFallback = true
-        if (pwPam.active) {
-            pwPam.abort()
+        // パスワード入力欄にフォーカスが移るので、会話を開いておく。
+        if (!pwPam.active) {
+            pwRestartTimer.restart()
         }
-        pwRestartTimer.restart()
     }
 
     function refreshWallpaper() {
@@ -65,12 +66,18 @@ QtObject {
         errorText = ""
         hasError = false
         authenticating = false
+        // まず顔認証だけを走らせる。/etc/pam.d/hyprlock は pam_gaze +
+        // pam_unix の simultaneous 構成だが、pam_gaze は hyprlock を
+        // TTY_CONVERSATION_SERVICES に含めないため concurrent = false になり、
+        // 「顔認証が終わるまでパスワードプロンプトは出ない」順序で動く。
+        // ここで pwPam も start すると 2 つの PAM コンテキストが同じ
+        // サービスを取り合い、Sender vanished を繰り返す。
         faceScanning = true
         passwordFallback = false
         locked = true
 
-        if (!pwPam.active) pwPam.start()
-        if (!facePam.active) facePam.start()
+        if (facePam.active) facePam.abort()
+        facePam.start()
     }
 
     function unlock() {
@@ -89,6 +96,7 @@ QtObject {
     function retryFace() {
         if (!locked) return
         if (facePam.active) facePam.abort()
+        if (pwPam.active) pwPam.abort()
         hasError = false
         errorText = ""
         faceScanning = true
@@ -118,12 +126,19 @@ QtObject {
         authenticating = true
         _pendingPassword = inputText
 
+        // パスワードを送る前に、走っている顔認証を止める。
+        // 同じ PAM サービスに対して 2 つの会話を同時に走らせると
+        // gaze 側が "Sender vanished" で片方を破棄してしまう。
+        if (facePam.active) facePam.abort()
+        faceScanning = false
+
         if (pwPam.active && pwPam.responseRequired) {
             var pw = _pendingPassword
             _pendingPassword = ""
             pwPam.respond(pw)
-        } else if (!pwPam.active) {
-            pwPam.start()
+        } else {
+            if (pwPam.active) pwPam.abort()
+            pwRestartTimer.restart()
         }
     }
 
@@ -142,16 +157,31 @@ QtObject {
 
         onMessageChanged: {
             var msg = (message || "").toLowerCase()
-            if (msg.indexOf("look at the camera") >= 0 || msg.indexOf("カメラ") >= 0) {
+            if (msg === "") return
+
+            // 顔認証の継続中メッセージ。
+            if (msg.indexOf("look at the camera") >= 0 || msg.indexOf("hold still") >= 0
+                    || msg.indexOf("center your face") >= 0 || msg.indexOf("come closer") >= 0
+                    || msg.indexOf("back up") >= 0 || msg.indexOf("need more light") >= 0
+                    || msg.indexOf("move back") >= 0) {
                 root.faceScanning = true
-            } else if (msg.indexOf("not recognized") >= 0 || msg.indexOf("not detected") >= 0 || msg.indexOf("timed out") >= 0 || msg.indexOf("too dark") >= 0 || msg.indexOf("認識") >= 0) {
-                root.faceScanning = false
+                root.passwordFallback = false
+                return
+            }
+
+            // 諦めてパスワードに切り替わるメッセージ。
+            // gaze は "Face not recognized. Enter your password." などを返す。
+            if (msg.indexOf("enter your password") >= 0 || msg.indexOf("password") >= 0
+                    || msg.indexOf("not recognized") >= 0 || msg.indexOf("not detected") >= 0
+                    || msg.indexOf("timed out") >= 0 || msg.indexOf("too dark") >= 0
+                    || msg.indexOf("unavailable") >= 0) {
+                root.fallbackToPassword()
             }
         }
 
-        // simultaneous 構成では、パスワード要求が来た時点で
-        // 顔認証は並行して走り続けている。ここで abort すると
-        // パスワード入力しかできなくなるので、止めない。
+        // この構成ではパスワードプロンプトは顔認証が終わってから来る。
+        // ここに来た時点で顔認証は打ち切られているので、
+        // 走っている facePam はそのまま完了を待つ (abort しない)。
         onResponseRequiredChanged: {
             if (responseRequired) {
                 root.fallbackToPassword()
@@ -161,13 +191,16 @@ QtObject {
         onCompleted: result => {
             root.faceScanning = false
             if (result === PamResult.Success) {
-                if (pwPam.active) pwPam.abort()
                 root._pendingPassword = ""
                 root.inputText = ""
                 root.errorText = ""
                 root.hasError = false
                 root.authenticating = false
+                root.passwordFallback = false
                 root.locked = false
+            } else {
+                // 顔認証失敗。パスワード入力に切り替える。
+                root.fallbackToPassword()
             }
         }
 
@@ -177,7 +210,12 @@ QtObject {
         }
     }
 
-    // 2. Instant Password Authentication
+    // 2. Password Authentication
+    //
+    // 顔認証を諦めたあとに使う。facePam を abort してから start するので、
+    // 同じサービスに 2 つの会話が同時に存在することはない。
+    // pam_gaze はこの会話でも走るが、顔認証の失敗が確定していれば
+    // pam_unix のパスワード判定に進む。
     property PamContext pwPam: PamContext {
         configDirectory: "/etc/pam.d"
         config: "hyprlock"
@@ -193,12 +231,12 @@ QtObject {
         onCompleted: result => {
             root.authenticating = false
             if (result === PamResult.Success) {
-                if (facePam.active) facePam.abort()
                 root._pendingPassword = ""
                 root.inputText = ""
                 root.errorText = ""
                 root.hasError = false
                 root.faceScanning = false
+                root.passwordFallback = false
                 root.locked = false
             } else {
                 root._pendingPassword = ""
