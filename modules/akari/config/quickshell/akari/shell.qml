@@ -101,10 +101,10 @@ ShellRoot {
     }
 
     // デスクトップ左下の常時表示時計。
-    // 1920x1080 のモニタ (DP-3) にだけ出す。全モニタに出すなら
-    // model: Quickshell.screens にする。
+    // 1920x1080 のメインモニタ (DP-1) にだけ出す。
+    // 全モニタに出すなら model: Quickshell.screens にする。
     Variants {
-        model: Quickshell.screens.filter(s => s.name === "DP-3")
+        model: Quickshell.screens.filter(s => s.name === "DP-1")
         DesktopClock {}
     }
 

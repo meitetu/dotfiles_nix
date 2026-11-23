@@ -20,7 +20,7 @@ QtObject {
     function resolveScreen(explicitScreen) {
         if (explicitScreen && explicitScreen !== "") return explicitScreen
         if (Compositor.focusedOutputName !== "") return Compositor.focusedOutputName
-        return "DP-3"
+        return "DP-1"
     }
 
     function closeAllModals() {

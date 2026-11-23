@@ -3,10 +3,11 @@
 -- ============================================================================
 
 -- Primary workspaces anchored comfortably across monitors
-hl.workspace_rule({ workspace = "1", monitor = "DP-3", default = true, persistent = true })
-hl.workspace_rule({ workspace = "2", monitor = "DP-3", persistent = true })
-hl.workspace_rule({ workspace = "3", monitor = "DP-3" })
-hl.workspace_rule({ workspace = "4", monitor = "DP-1", default = true, persistent = true })
+-- DP-1 (1920x1080) がメイン、DP-2 (1366x768) がサブ。
+hl.workspace_rule({ workspace = "1", monitor = "DP-1", default = true, persistent = true })
+hl.workspace_rule({ workspace = "2", monitor = "DP-1", persistent = true })
+hl.workspace_rule({ workspace = "3", monitor = "DP-1" })
+hl.workspace_rule({ workspace = "4", monitor = "DP-2", default = true, persistent = true })
 
 -- Standard usability fixes
 hl.window_rule({
