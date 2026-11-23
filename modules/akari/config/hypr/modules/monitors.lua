@@ -24,21 +24,21 @@ if f then
 end
 
 -- ---- フォールバック (user-monitors.lua が無いときだけ使う) ----------------
--- Left:  DP-2 (Dell E1916H, 1366x768)
--- Right: DP-1 (Dell S2421HS, 1920x1080, Primary)
+-- Upper-left: DP-1 (Dell S2421HS, 1920x1080, Primary)
+-- Lower-left: DP-2 (Dell E1916H, 1366x768)
 --
--- 物理的な並びに合わせて DP-2 を左端 (x=0)、DP-1 を右 (x=1366) に置く。
+-- DP-2 を DP-1 の真下に置く (縦積みの左下)。
 hl.monitor({
-    output   = "DP-2",
-    mode     = "1366x768@59.79",
+    output   = "DP-1",
+    mode     = "1920x1080@60.00",
     position = "0x0",
     scale    = 1,
 })
 
 hl.monitor({
-    output   = "DP-1",
-    mode     = "1920x1080@60.00",
-    position = "1366x0",
+    output   = "DP-2",
+    mode     = "1366x768@59.79",
+    position = "0x1080",
     scale    = 1,
 })
 
