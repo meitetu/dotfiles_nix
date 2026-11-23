@@ -271,6 +271,12 @@ in {
     # ------------------------------------------------------------------------
     # Packages
     # ------------------------------------------------------------------------
+    # Thunar の「展開」メニューは libexec/thunar-archive-plugin/*.tap を探す。
+    # NixOS はデフォルトで /libexec を /run/current-system/sw にリンクしないため、
+    # xarchiver の xarchiver.tap が見つからず
+    # "No suitable archive manager found" になる。
+    environment.pathsToLink = [ "/libexec" ];
+
     environment.systemPackages = with pkgs;
       [
         # --- Compositor / shell ------------------------------------------
