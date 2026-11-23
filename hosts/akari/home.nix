@@ -96,6 +96,20 @@
   qt = {
     enable = true;
     platformTheme.name = "qt6ct";
+    # qt6ct にアイコンテーマを明示する。
+    # これが無いと Qt は既定 (Adwaita) にフォールバックし、
+    # Quickshell のランチャーや KDE 系アプリのアイコンが Papirus にならない。
+    qt6ctSettings = {
+      Appearance = {
+        icon_theme = "Papirus-Dark";
+        style = "Breeze";
+        standard_dialogs = "xdgdesktopportal";
+      };
+      Fonts = {
+        general = "Noto Sans,10,-1,5,50,0,0,0,0,0";
+        fixed = "JetBrainsMono Nerd Font,10,-1,5,50,0,0,0,0,0";
+      };
+    };
   };
 
   # XDG_CURRENT_DESKTOP が Hyprland なので、GTK は自動で

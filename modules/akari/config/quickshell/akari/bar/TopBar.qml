@@ -214,9 +214,23 @@ PanelWindow {
                 rightPadding: Theme.space8
                 spacing: Theme.space8
 
-                MaterialIcon {
+                // アプリの実アイコン (Papirus) を表示する。
+                // 以前は Material Symbols の固定アイコン (terminal/folder/...)
+                // だったので、どのアプリも同じ見た目になっていた。
+                // desktop ファイルの Icon= を引いて image://icon/ で読む。
+                IconImage {
+                    id: activeIcon
+                    visible: source !== "" && status === Image.Ready
                     anchors.verticalCenter: parent.verticalCenter
-                    name: barWindow.iconForClass(parent.activeClass || parent.activeTitle)
+                    width: 16
+                    height: 16
+                    source: barWindow.iconSourceForClass(parent.activeClass || parent.activeTitle)
+                }
+
+                MaterialIcon {
+                    visible: !activeIcon.visible
+                    anchors.verticalCenter: parent.verticalCenter
+                    name: "web_asset"
                     iconSize: 16
                     iconColor: Theme.m3OnSurfaceVariant
                 }
