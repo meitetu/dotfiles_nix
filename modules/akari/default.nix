@@ -261,6 +261,25 @@ in {
       enable = true;
       gui.enable = true;
       pam.defaultServices = [ "sudo" "polkit-1" "hyprlock" ];
+
+      # 既定の mutableConfig = true だと /etc/gaze/config.toml は
+      # 「初回のみ生成」になり、既存ファイルは上書きされない。
+      # カメラの指定を Nix 側で管理したいので読み取り専用にする。
+      mutableConfig = false;
+
+      settings = {
+        # ELECOM 2MP Webcam (VID:PID 056e:701e)。
+        # rgb と ir が同じ VID:PID なので usb: 指定では区別できない。
+        # /dev/video* の番号は差し替えで変わりうるが、
+        # このカメラは常に 同じ UVC デバイスの 2 ストリームとして現れる。
+        #
+        #   video2 = MJPG (カラー)
+        #   video4 = GREY (赤外線)
+        cameras = {
+          rgb = "/dev/video2";
+          ir = "/dev/video4";
+        };
+      };
     };
 
     security.pam.services.hyprlock.gaze = lib.mkIf cfg.faceAuth {
