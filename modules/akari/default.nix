@@ -358,34 +358,29 @@ in {
         floorp-bin
         mpv
         imv
+        # PDF ビューア (okular の代替)。軽量で vim キーバインド。
+        zathura
         telegram-desktop
         vesktop
         obs-studio
         qbittorrent
         remmina
 
-        # --- KDE applications -------------------------------------------
-        # Dolphin は KWallet 経由で SMB のパスワードを扱うが、この環境では
-        # "Communication with the local password server failed" で接続できない。
-        # ファイルマネージャは Thunar (gvfs 経由) に任せる。
+        # --- ファイルマネージャ / アーカイブ -------------------------------
+        # KDE アプリは使わない方針。Dolphin は KWallet 依存で SMB が繋がらず、
+        # Thunar (gvfs 経由) に移行済み。
         thunar
         thunar-archive-plugin
         thunar-volman
-        kdePackages.kate
-        kdePackages.ark
-        kdePackages.spectacle
-        kdePackages.ksshaskpass
-        kdePackages.filelight
-        kdePackages.gwenview
-        kdePackages.okular
-        kdePackages.kwalletmanager
-        # kscreen / print-manager の KCM は systemsettings から開くため必須
-        kdePackages.systemsettings
-        kdePackages.kscreen
-        kdePackages.print-manager
+        xarchiver
 
         # --- アイコンテーマ ---------------------------------------------
         papirus-icon-theme
+
+        # --- ディスプレイ設定 (単体で動くもの) -----------------------------
+        # KDE の systemsettings/kscreen の代わり。wlr-randr は既に入っている。
+        # arandr は X11 用なので使わない。GUI で見たい場合は nwg-displays。
+        nwg-displays
       ])
       ++ lib.optionals cfg.gaming (with pkgs; [
         prismlauncher
