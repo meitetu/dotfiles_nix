@@ -166,6 +166,24 @@
       "application/xhtml+xml" = [ "floorp.desktop" ];
       "application/x-extension-xhtml" = [ "floorp.desktop" ];
       "application/x-extension-xht" = [ "floorp.desktop" ];
+
+      # アーカイブ。thunar-archive-plugin には
+      # file-roller / ark / engrampa 用の .tap が同梱されているが、
+      # xarchiver 用の .tap は入っていない。だから file-roller を既定にする。
+      # (xarchiver は「アプリで開く」から手動で選べる)
+      "application/zip" = [ "org.gnome.FileRoller.desktop" ];
+      "application/x-zip-compressed" = [ "org.gnome.FileRoller.desktop" ];
+      "application/x-7z-compressed" = [ "org.gnome.FileRoller.desktop" ];
+      "application/x-rar" = [ "org.gnome.FileRoller.desktop" ];
+      "application/x-rar-compressed" = [ "org.gnome.FileRoller.desktop" ];
+      "application/x-tar" = [ "org.gnome.FileRoller.desktop" ];
+      "application/gzip" = [ "org.gnome.FileRoller.desktop" ];
+      "application/x-gzip" = [ "org.gnome.FileRoller.desktop" ];
+      "application/x-bzip2" = [ "org.gnome.FileRoller.desktop" ];
+      "application/x-xz" = [ "org.gnome.FileRoller.desktop" ];
+      "application/x-compressed-tar" = [ "org.gnome.FileRoller.desktop" ];
+      "application/x-bzip-compressed-tar" = [ "org.gnome.FileRoller.desktop" ];
+      "application/x-xz-compressed-tar" = [ "org.gnome.FileRoller.desktop" ];
     };
   };
 

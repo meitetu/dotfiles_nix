@@ -5,8 +5,12 @@
 #   akari-cursor-install [src-dir] [out-dir]
 #
 # 既定:
-#   src = /mnt/WDDATA/Download/nanahira-cursor
+#   src = ~/.local/share/akari/cursor-src
 #   out = ~/.local/share/icons
+#
+# 元の配布物は二次配布禁止なので、リポジトリには含めない。
+# WDDATA から ~/.local/share/akari/cursor-src にコピーして使う
+# (外付けディスクが未マウントでも変換できるようにするため)。
 #
 # .ani の番号 -> Xcursor 名の対応は Windows の標準カーソル順。
 # win2xcur で .ani を Xcursor 形式に変換したあと、1 つのカーソルに
@@ -18,7 +22,7 @@
 # ============================================================================
 set -euo pipefail
 
-src="${1:-/mnt/WDDATA/Download/nanahira-cursor}"
+src="${1:-$HOME/.local/share/akari/cursor-src}"
 out="${2:-$HOME/.local/share/icons}"
 theme_name="nanahira"
 
