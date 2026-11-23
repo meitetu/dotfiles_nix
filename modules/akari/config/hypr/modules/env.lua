@@ -8,7 +8,7 @@ hl.env("XDG_SESSION_DESKTOP", "Hyprland")
 hl.env("ELECTRON_OZONE_PLATFORM_HINT", "auto")
 
 -- Cursor
-hl.env("XCURSOR_THEME", "breeze_cursors")
+hl.env("XCURSOR_THEME", "nanahira")
 hl.env("XCURSOR_SIZE", "24")
 hl.env("HYPRCURSOR_SIZE", "24")
 

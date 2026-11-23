@@ -89,6 +89,12 @@
       name = "Papirus-Dark";
       package = pkgs.papirus-icon-theme;
     };
+    # カーソルテーマ。nanahira は akari-cursor-install で
+    # ~/.local/share/icons/nanahira に生成される。
+    cursorTheme = {
+      name = "nanahira";
+      size = 24;
+    };
   };
 
   # Qt アプリ (Dolphin, Kate など) も Papirus を参照するようにする。

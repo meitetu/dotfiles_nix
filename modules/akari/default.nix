@@ -383,6 +383,9 @@ in {
         # --- アイコンテーマ ---------------------------------------------
         papirus-icon-theme
 
+        # Windows の .ani カーソルを Xcursor に変換する (nanahira テーマ用)。
+        win2xcur
+
         # --- ディスプレイ設定 (単体で動くもの) -----------------------------
         # KDE の systemsettings/kscreen の代わり。wlr-randr は既に入っている。
         # arandr は X11 用なので使わない。GUI で見たい場合は nwg-displays。
