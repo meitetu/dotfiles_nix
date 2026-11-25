@@ -23,6 +23,13 @@
     # 音楽ストリーミングクライアント Sonora。
     # stable ブランチは cachix にビルド済みがあり、ソースビルドを避けられる。
     sonora.url = "github:sonorahq/sonora/stable";
+
+    # Sweet IME (Rust 製の日本語入力, fcitx5 アドオン)。
+    # nixpkgs を follows しないこと: sweet-ime は自分の flake に固定した
+    # nixpkgs で CI ビルドしたものを https://sweet-ime.cachix.org に
+    # 置いているので、follows すると derivation が変わってキャッシュが
+    # 当たらなくなる (実際に follows すると評価エラーにもなった)。
+    sweet-ime.url = "github:frost-1256/sweet-ime";
   };
 
   # カーネルのバイナリキャッシュ (Lantian の Attic)。
@@ -31,10 +38,12 @@
     extra-substituters = [
       "https://cache.lantian.pub/lantian"
       "https://sonora.cachix.org"
+      "https://sweet-ime.cachix.org"
     ];
     extra-trusted-public-keys = [
       "lantian:WVGO7vsRMSEN+h7Lp7kv6SAmrkEXgUGbbXm7jMDjBuQ="
       "sonora.cachix.org-1:qbPeDsvZPbwUWHpQS5Oe0bjz5oHAVscHem+MCzwrc9Q="
+      "sweet-ime.cachix.org-1:KrnImhtgcdSD1qlYusdBprFJWl/AsgL24H+QUwDZbIY="
     ];
   };
 

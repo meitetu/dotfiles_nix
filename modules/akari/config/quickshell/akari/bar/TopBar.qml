@@ -217,14 +217,30 @@ PanelWindow {
                 // アプリの実アイコン (Papirus) を表示する。
                 // 以前は Material Symbols の固定アイコン (terminal/folder/...)
                 // だったので、どのアプリも同じ見た目になっていた。
-                // desktop ファイルの Icon= を引いて image://icon/ で読む。
+                // アクティブウィンドウの class を desktop ファイルの id (ファイル名)
+                // と照合し、Icon= を image://icon/ で読む。
+                // 見つからなければ下の MaterialIcon にフォールバックする。
                 IconImage {
                     id: activeIcon
                     visible: source !== "" && status === Image.Ready
                     anchors.verticalCenter: parent.verticalCenter
                     width: 16
                     height: 16
-                    source: barWindow.iconSourceForClass(parent.activeClass || parent.activeTitle)
+                    source: {
+                        var cls = (parent.activeClass || "").toLowerCase()
+                        if (cls === "") return ""
+                        for (var i = 0; i < AppCatalogService.apps.length; i++) {
+                            var a = AppCatalogService.apps[i]
+                            var id = (a.id || "").toLowerCase().replace(/\.desktop$/, "")
+                            if (id === "" || cls.indexOf(id) < 0) continue
+                            var ic = a.icon || ""
+                            if (ic === "") continue
+                            if (ic.startsWith("file://") || ic.startsWith("image://")) return ic
+                            if (ic.startsWith("/")) return "file://" + ic
+                            return "image://icon/" + ic
+                        }
+                        return ""
+                    }
                 }
 
                 MaterialIcon {
@@ -341,7 +357,7 @@ PanelWindow {
                         height: 20
                         anchors.verticalCenter: parent.verticalCenter
                         radius: Theme.shapeXs
-                        color: ImeService.isJapanese ? Theme.m3SecondaryContainer : Theme.m3SurfaceContainerHigh
+                        color: ImeService.active ? Theme.m3SecondaryContainer : Theme.m3SurfaceContainerHigh
 
                         Text {
                             anchors.centerIn: parent
@@ -349,7 +365,7 @@ PanelWindow {
                             font.family: Theme.fontUi
                             font.pixelSize: Theme.typeLabelSmall
                             font.weight: Font.Medium
-                            color: ImeService.isJapanese ? Theme.m3OnSecondaryContainer : Theme.m3OnSurfaceVariant
+                            color: ImeService.active ? Theme.m3OnSecondaryContainer : Theme.m3OnSurfaceVariant
                         }
 
                         MouseArea {

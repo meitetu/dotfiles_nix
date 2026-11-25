@@ -166,14 +166,17 @@
     # (書くと重複する)。
     # CachyOS カーネルと Sonora のバイナリキャッシュ。
     # これが無いと毎回ソースビルドになる (カーネル30分 / Sonora 1447 derivations)。
+    # sweet-ime も fcitx5 アドオンを毎回 Rust からビルドしないように追加する。
     # cache.nixos.org は NixOS が mkAfter で自動追加するのでここには書かない。
     substituters = [
       "https://cache.lantian.pub/lantian"
       "https://sonora.cachix.org"
+      "https://sweet-ime.cachix.org"
     ];
     trusted-public-keys = [
       "lantian:WVGO7vsRMSEN+h7Lp7kv6SAmrkEXgUGbbXm7jMDjBuQ="
       "sonora.cachix.org-1:qbPeDsvZPbwUWHpQS5Oe0bjz5oHAVscHem+MCzwrc9Q="
+      "sweet-ime.cachix.org-1:KrnImhtgcdSD1qlYusdBprFJWl/AsgL24H+QUwDZbIY="
     ];
   };
 
@@ -220,7 +223,21 @@
   # --------------------------------------------------------------------------
   # Misc
   # --------------------------------------------------------------------------
-  services.openssh.enable = false;
+  # SSH。パスワード認証で受け付ける。root の直接ログインは禁止し、
+  # meitetu で入って sudo を使う。
+  # 外部から開ける場合は鍵認証 + ポート変更を検討すること。
+  #
+  # 注意: opentunnel.xyz (opencode のリモート) は外向き接続なので
+  # ファイアウォールの input ルールとは無関係。閉じても影響しない。
+  services.openssh = {
+    enable = true;
+    openFirewall = true;
+    settings = {
+      PasswordAuthentication = true;
+      KbdInteractiveAuthentication = false;
+      PermitRootLogin = "no";
+    };
+  };
 
   system.stateVersion = "25.11";
 }

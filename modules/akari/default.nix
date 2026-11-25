@@ -2,6 +2,7 @@
   config,
   lib,
   pkgs,
+  inputs,
   ...
 }:
 let
@@ -164,14 +165,16 @@ in {
     services.dbus.packages = [ pkgs.kdePackages.kwallet ];
 
     # ------------------------------------------------------------------------
-    # Japanese input (fcitx5 + Mozc)
+    # Japanese input (fcitx5 + Sweet IME)
     # ------------------------------------------------------------------------
     i18n.inputMethod = {
       enable = true;
       type = "fcitx5";
 
       fcitx5.addons = with pkgs; [
-        fcitx5-mozc
+        # Sweet IME: Rust 製の日本語入力。Mozc より変換が速く、
+        # 任意で zenz (GPT-2) による候補の並べ替えができる。
+        inputs.sweet-ime.packages.${pkgs.stdenv.hostPlatform.system}.default
         fcitx5-gtk
         qt6Packages.fcitx5-configtool
         qt6Packages.fcitx5-qt
@@ -196,20 +199,22 @@ in {
         "0" = "Henkan";
       };
 
-      # 入力メソッドのグループ。日本語 (mozc) と英語 (keyboard-us) を
-      # 半角/全角キーでトグルできる状態にしておく。
+      # 入力メソッドのグループ。日本語 (sweet-ime) と英語
+      # (keyboard-us) を半角/全角キーでトグルできる状態にする。
+      # 先頭が無効状態になるので、keyboard-us を 0、sweet-ime を 1 に置く。
       fcitx5.settings.inputMethod = {
         "Groups/0" = {
           Name = "デフォルト";
           "Default Layout" = "us";
-          DefaultIM = "mozc";
+          DefaultIM = "sweetime";
         };
         "Groups/0/Items/0" = {
           Name = "keyboard-us";
           Layout = "";
         };
+        # Sweet IME のアドオン名は sweetime (addon/sweetime.conf)。
         "Groups/0/Items/1" = {
-          Name = "mozc";
+          Name = "sweetime";
           Layout = "";
         };
         GroupOrder."0" = "デフォルト";

@@ -347,11 +347,13 @@ PanelWindow {
 
                                 Text {
                                     anchors.centerIn: parent
-                                    text: ImeService.isJapanese ? ("日本語 " + ImeService.labelText) : "直接入力 A"
+                                    text: ImeService.active
+                                        ? ("日本語 " + ImeService.labelText + " · " + ImeService.currentIM)
+                                        : "直接入力 A"
                                     font.family: Theme.fontUi
                                     font.pixelSize: Theme.typeLabelMedium
                                     font.weight: Font.Medium
-                                    color: ImeService.isJapanese ? Theme.m3OnSecondaryContainer : Theme.m3OnSurface
+                                    color: ImeService.active ? Theme.m3OnSecondaryContainer : Theme.m3OnSurface
                                 }
 
                                 MouseArea {

@@ -39,9 +39,10 @@ hl.window_rule({
 })
 
 -- Media, utilities & audio mixers floating centered
+-- The fcitx5 configuration tool runs with class `org.fcitx.fcitx5-config-qt`.
 hl.window_rule({
     name   = "utility-floating",
-    match  = { class = "^(pavucontrol|org\\.pulseaudio\\.pavucontrol|pavucontrol-qt|nm-connection-editor|org\\.gnome\\.Calculator|imv|mpv|fcitx5-config-qt)$" },
+    match  = { class = "^(pavucontrol|org\\.pulseaudio\\.pavucontrol|pavucontrol-qt|nm-connection-editor|org\\.gnome\\.Calculator|imv|mpv|org\\.fcitx\\.fcitx5-config-qt)$" },
     float  = true,
     center = true,
     size   = "900 620",
@@ -57,9 +58,14 @@ hl.window_rule({
 })
 
 -- Prevent any XWayland/fallback Fcitx5 candidate window from ever being tiled
+--
+-- The class pattern must not include the configuration tool: fcitx5-config-qt
+-- runs as `org.fcitx.fcitx5-config-qt`, so a broad `org\.fcitx\..*` match would
+-- make the settings window unfocusable (no_focus) and impossible to edit.
+-- Candidate windows are all wlr-layer-shell surfaces or class `fcitx`/`fcitx5`.
 hl.window_rule({
     name  = "fcitx-popup-guard",
-    match = { class = "^(fcitx|fcitx5|org\\.fcitx\\..*)$" },
+    match = { class = "^(fcitx|fcitx5)$" },
     float = true,
     no_focus = true,
     no_anim = true,
