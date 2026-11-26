@@ -330,9 +330,9 @@ in {
         # Orca IDE は自前の .deb を包んだもの (上の overlay を参照)。
         # 既存の opencode を自動検出して、そのままエージェントとして使える。
         orca-ide
-        # Google のエージェント型 IDE。nixpkgs の antigravity は
-        # antigravity-ide に改名済み (antigravity 名は deprecated)。
-        antigravity-ide
+        # Google のエージェント型 TUI クライアント (Binary 名: agy)。
+        # nixpkgs の antigravity-ide は GUI 版で、CLI 版は別パッケージ。
+        antigravity-cli
         # Command Code (npm)。unfree なので下で明示的に許可する。
         command-code
 
@@ -548,7 +548,7 @@ in {
         "heroic-unwrapped"
         "lutris"
         "command-code"
-        "antigravity-ide"
+        "antigravity-cli"
       ];
 
     # ------------------------------------------------------------------------
