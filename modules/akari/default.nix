@@ -301,6 +301,19 @@ in {
     # libexec をリンクしておく。
     environment.pathsToLink = [ "/libexec" ];
 
+    # ------------------------------------------------------------------------
+    # Orca IDE (https://orca.dev)
+    #
+    # nixpkgs にパッケージが無く上流も flake を出していないため、
+    # 公式の .deb を展開して包んだものを pkgs/orca-ide に置いている。
+    # overlay で pkgs.orca-ide として生やし、下の systemPackages から使う。
+    # ------------------------------------------------------------------------
+    nixpkgs.overlays = [
+      (final: prev: {
+        orca-ide = prev.callPackage ../../pkgs/orca-ide { };
+      })
+    ];
+
     environment.systemPackages = with pkgs;
       [
         # --- Compositor / shell ------------------------------------------
@@ -309,6 +322,11 @@ in {
         kitty
         awww
         swaybg
+
+        # --- AI エージェント ---------------------------------------------
+        # Orca IDE は自前の .deb を包んだもの (上の overlay を参照)。
+        # 既存の opencode を自動検出して、そのままエージェントとして使える。
+        orca-ide
 
         # --- Session helpers ---------------------------------------------
         hypridle
