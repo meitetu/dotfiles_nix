@@ -302,15 +302,18 @@ in {
     environment.pathsToLink = [ "/libexec" ];
 
     # ------------------------------------------------------------------------
-    # Orca IDE (https://orca.dev)
+    # 自前で包んだパッケージ
     #
-    # nixpkgs にパッケージが無く上流も flake を出していないため、
-    # 公式の .deb を展開して包んだものを pkgs/orca-ide に置いている。
-    # overlay で pkgs.orca-ide として生やし、下の systemPackages から使う。
+    # nixpkgs に無い / 上流が flake を出していないものは pkgs/ に置き、
+    # overlay で pkgs.<name> として生やして systemPackages から使う。
     # ------------------------------------------------------------------------
     nixpkgs.overlays = [
       (final: prev: {
+        # Orca IDE (https://orca.dev) — 公式 .deb を展開したもの。
         orca-ide = prev.callPackage ../../pkgs/orca-ide { };
+        # Command Code (https://commandcode.ai) — npm パッケージ。
+        # unfree (UNLICENSED) なので programs.akari 側で許可している。
+        command-code = prev.callPackage ../../pkgs/command-code { };
       })
     ];
 
@@ -327,6 +330,11 @@ in {
         # Orca IDE は自前の .deb を包んだもの (上の overlay を参照)。
         # 既存の opencode を自動検出して、そのままエージェントとして使える。
         orca-ide
+        # Google のエージェント型 IDE。nixpkgs の antigravity は
+        # antigravity-ide に改名済み (antigravity 名は deprecated)。
+        antigravity-ide
+        # Command Code (npm)。unfree なので下で明示的に許可する。
+        command-code
 
         # --- Session helpers ---------------------------------------------
         hypridle
@@ -529,6 +537,7 @@ in {
     };
 
     # Steam / PrismLauncher / Heroic は unfree
+    # command-code は npm 配布のプロプライエタリ (UNLICENSED)。
     nixpkgs.config.allowUnfreePredicate = pkg:
       builtins.elem (lib.getName pkg) [
         "steam"
@@ -538,6 +547,8 @@ in {
         "heroic"
         "heroic-unwrapped"
         "lutris"
+        "command-code"
+        "antigravity-ide"
       ];
 
     # ------------------------------------------------------------------------
