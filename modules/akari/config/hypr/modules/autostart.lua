@@ -21,7 +21,10 @@ hl.on("hyprland.start", function()
 
     -- System tray applets & idle daemon
     hl.exec_cmd("nm-applet --indicator")
-    hl.exec_cmd("hypridle")
+    -- hypridle は hypridle.service (systemd --user) が起動する。
+    -- ここでも exec_cmd すると二重起動になり、ScreenSaver の取得に失敗して
+    -- タイマーが二重発火する (2026-11-27 の DPMS ハングの原因)。
+    -- hl.exec_cmd("hypridle")
 
     -- Akari Quickshell Desktop Shell (Bar, IME/Audio/Brightness OSD, Notifications, Control Center)
     hl.exec_cmd("$HOME/.local/bin/akari-ctl shell-start")

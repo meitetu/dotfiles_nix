@@ -2,6 +2,16 @@
 # ============================================================================
 # akari-dpms: Turn monitors on/off on the active compositor.
 # Usage: akari-dpms on|off
+#
+# This Hyprland uses Lua-style dispatch (`hyprctl dispatch "hl.dsp...."`), so
+# the plain `dispatch dpms on` form fails with a Lua syntax error and must not
+# be used here.
+#
+# Every hyprctl call is wrapped in a timeout: on 2026-11-27 12:49 the DPMS-off
+# handler left the compositor's main thread spinning with both outputs
+# disabled and hyprctl stopped answering, which needed a GDM restart to clear.
+# A wedged compositor must never block the idle daemon (and therefore the
+# session) behind an unresponsive socket.
 # ============================================================================
 set -uo pipefail
 
@@ -12,8 +22,32 @@ case "$state" in
 esac
 
 if [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]] && command -v hyprctl >/dev/null 2>&1; then
-    hyprctl dispatch "hl.dsp.dpms({ action = \"$state\" })" >/dev/null 2>&1 || true
+    if [[ "$state" == "on" ]]; then
+        # A DPMS-on issued while a page-flip is still pending is dropped, so
+        # retry a few times with a bounded wait per attempt.
+        for _ in 1 2 3 4 5; do
+            if timeout 5 hyprctl dispatch "hl.dsp.dpms({ action = 'on' })" >/dev/null 2>&1; then
+                break
+            fi
+            sleep 0.4
+        done
+    else
+        timeout 5 hyprctl dispatch "hl.dsp.dpms({ action = 'off' })" >/dev/null 2>&1 || true
+    fi
     exit 0
 fi
 
+# ---- non-Hyprland fallbacks ------------------------------------------------
+if command -v wlr-randr >/dev/null 2>&1; then
+    out="$(timeout 5 wlr-randr 2>/dev/null | awk 'NR==1{print $1}')"
+    if [[ -n "$out" ]]; then
+        if [[ "$state" == "off" ]]; then
+            timeout 5 wlr-randr --output "$out" --off >/dev/null 2>&1 || true
+        else
+            timeout 5 wlr-randr --output "$out" --on >/dev/null 2>&1 || true
+        fi
+    fi
+    exit 0
+fi
 
+exit 0
