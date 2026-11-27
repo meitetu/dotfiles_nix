@@ -16,14 +16,34 @@ have_hyprland() {
         && hyprctl version >/dev/null 2>&1
 }
 
+# systemd の hypridle.service は最小限の PATH しか持たない
+# (services.hypridle が hyprland/hyprlock/procps 等だけを並べる)。
+# そのため PATH から quickshell を見つけられず、qs_call が失敗して
+# hyprlock にフォールバックし「自動ロックだけ別アプリ」になっていた。
+# Home Manager のプロファイルも探して絶対パスで解決する。
+find_quickshell() {
+    local c
+    for c in "$(command -v quickshell 2>/dev/null)" \
+             "$HOME/.nix-profile/bin/quickshell" \
+             "/etc/profiles/per-user/$(id -un)/bin/quickshell" \
+             "/run/current-system/sw/bin/quickshell"; do
+        [ -n "$c" ] && [ -x "$c" ] && { printf '%s' "$c"; return 0; }
+    done
+    return 1
+}
+
 # Compose the shell launch command with the right IM env per compositor
 shell_env() {
     # QT_IM_MODULE=wayland keeps layer-shell TextInput on native text-input-v3
-    printf 'env GTK_IM_MODULE=fcitx QT_IM_MODULE=wayland quickshell -p %q' "$SHELL_PATH"
+    local qs
+    qs="$(find_quickshell 2>/dev/null || printf 'quickshell')"
+    printf 'env GTK_IM_MODULE=fcitx QT_IM_MODULE=wayland %q -p %q' "$qs" "$SHELL_PATH"
 }
 
 qs_call() {
-    quickshell ipc -p "$SHELL_PATH" call akari "$@" >/dev/null 2>&1 || return 1
+    local qs
+    qs="$(find_quickshell)" || return 1
+    "$qs" ipc -p "$SHELL_PATH" call akari "$@" >/dev/null 2>&1 || return 1
 }
 
 start_shell() {
@@ -43,7 +63,7 @@ start_shell() {
         hyprctl dispatch "hl.dsp.exec_cmd(\"$(shell_env) >/tmp/akari-quickshell.log 2>&1\")" >/dev/null 2>&1
     else
         nohup env GTK_IM_MODULE=fcitx QT_IM_MODULE=wayland \
-            quickshell -p "$SHELL_PATH" >/tmp/akari-quickshell.log 2>&1 &
+            "$(find_quickshell)" -p "$SHELL_PATH" >/tmp/akari-quickshell.log 2>&1 &
     fi
 }
 
