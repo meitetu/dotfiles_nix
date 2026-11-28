@@ -15,6 +15,12 @@ QtObject {
     property int batteryPercent: 100
     property bool batteryCharging: false
 
+    // HyperX Pulsefire Dart (dartctl 経由)。
+    // ラップトップの BAT* とは別系統なので独立したプロパティにしている。
+    property bool hasDart: false
+    property int dartPercent: 100
+    property bool dartCharging: false
+
     function refresh() {
         if (!probeProc.running) probeProc.running = true
     }
@@ -91,5 +97,47 @@ QtObject {
         onTriggered: root.refresh()
     }
 
-    Component.onCompleted: refresh()
+    // --- HyperX Pulsefire Dart ------------------------------------------------
+    // `dartctl info` を叩いて battery 行だけ拾う。HID へ直接アクセスするので
+    // ネットワークと分けた独立プロセスにしている (失敗しても他へ影響しない)。
+    //
+    // 出力例:
+    //   battery   : 65% (on battery)
+    //   battery   : 42% (charging)
+    //
+    // ドングルが刺さっていない / 電池が切れていると失敗するので、
+    // 失敗時は hasDart = false にして行ごと消す。
+    property Process dartProc: Process {
+        command: [ "bash", "-c", "dartctl info 2>/dev/null | sed -n 's/^battery *: //p' | head -n 1" ]
+        property string _buf: ""
+        stdout: SplitParser {
+            onRead: line => { dartProc._buf += line + "\n" }
+        }
+        onExited: {
+            var raw = dartProc._buf.trim()
+            dartProc._buf = ""
+            var m = raw.match(/^(\d+)%\s*\((.+)\)$/)
+            if (!m) {
+                root.hasDart = false
+                return
+            }
+            root.hasDart = true
+            root.dartPercent = Math.max(0, Math.min(100, parseInt(m[1])))
+            root.dartCharging = (m[2] || "").toLowerCase().indexOf("charging") >= 0
+        }
+    }
+
+    // 電池残量は急変しないので、ネットワーク (5s) より緩い周期にする。
+    // HID を 5 秒ごとに叩き続けると無線ドングルの場合に無駄な wake が増える。
+    property Timer dartTimer: Timer {
+        interval: 60000
+        repeat: true
+        running: true
+        onTriggered: if (!dartProc.running) dartProc.running = true
+    }
+
+    Component.onCompleted: {
+        refresh()
+        dartProc.running = true
+    }
 }

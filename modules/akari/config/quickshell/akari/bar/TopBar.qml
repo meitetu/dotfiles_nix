@@ -520,6 +520,46 @@ PanelWindow {
                         }
                     }
 
+                    // HyperX Pulsefire Dart の電池残量。
+                    // マウスアイコンでラップトップの電池と区別する。
+                    // 充電中はアイコンを tertiary、残量低下時は error 色。
+                    Row {
+                        visible: ConnectivityService.hasDart
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: Theme.space4
+
+                        MaterialIcon {
+                            anchors.verticalCenter: parent.verticalCenter
+                            name: "mouse"
+                            iconSize: 16
+                            iconColor: ConnectivityService.dartCharging
+                                ? Theme.m3Tertiary
+                                : (ConnectivityService.dartPercent <= 20
+                                    ? Theme.m3Error
+                                    : Theme.m3OnSurfaceVariant)
+                        }
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: ConnectivityService.dartPercent + "%"
+                            font.family: Theme.fontMono
+                            font.pixelSize: Theme.typeLabelMedium
+                            font.weight: Font.Medium
+                            color: ConnectivityService.dartPercent <= 20
+                                ? Theme.m3Error
+                                : Theme.m3OnSurface
+                        }
+
+                        // 充電中だけ稲妻アイコンを添える
+                        MaterialIcon {
+                            visible: ConnectivityService.dartCharging
+                            anchors.verticalCenter: parent.verticalCenter
+                            name: "bolt"
+                            iconSize: 14
+                            iconColor: Theme.m3Tertiary
+                        }
+                    }
+
                     // Notification indicator when unread/DND
                     Item {
                         visible: !ConnectivityService.hasBattery && (NotifService.count > 0 || NotifService.dnd)
