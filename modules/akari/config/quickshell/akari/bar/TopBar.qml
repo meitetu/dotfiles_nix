@@ -520,45 +520,9 @@ PanelWindow {
                         }
                     }
 
-                    // HyperX Pulsefire Dart の電池残量。
-                    // マウスアイコンでラップトップの電池と区別する。
-                    // 充電中はアイコンを tertiary、残量低下時は error 色。
-                    Row {
-                        visible: ConnectivityService.hasDart
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: Theme.space4
-
-                        MaterialIcon {
-                            anchors.verticalCenter: parent.verticalCenter
-                            name: "mouse"
-                            iconSize: 16
-                            iconColor: ConnectivityService.dartCharging
-                                ? Theme.m3Tertiary
-                                : (ConnectivityService.dartPercent <= 20
-                                    ? Theme.m3Error
-                                    : Theme.m3OnSurfaceVariant)
-                        }
-
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: ConnectivityService.dartPercent + "%"
-                            font.family: Theme.fontMono
-                            font.pixelSize: Theme.typeLabelMedium
-                            font.weight: Font.Medium
-                            color: ConnectivityService.dartPercent <= 20
-                                ? Theme.m3Error
-                                : Theme.m3OnSurface
-                        }
-
-                        // 充電中だけ稲妻アイコンを添える
-                        MaterialIcon {
-                            visible: ConnectivityService.dartCharging
-                            anchors.verticalCenter: parent.verticalCenter
-                            name: "bolt"
-                            iconSize: 14
-                            iconColor: Theme.m3Tertiary
-                        }
-                    }
+                    // HyperX Pulsefire Dart は専用カプセルに分離した。
+                    // (SystemStatus の中に混ぜると「常駐アプリのまとまり」に
+                    //  見えてしまうため、バッテリー系は独立させている)
 
                     // Notification indicator when unread/DND
                     Item {
@@ -596,6 +560,67 @@ PanelWindow {
                             onClicked: ShellState.togglePanel(barWindow.modelData.name)
                         }
                     }
+                }
+            }
+
+            // HyperX Pulsefire Dart の電池残量 (専用カプセル)。
+            //
+            // 以前は SystemStatus カプセルの中に入れていたが、IME・ネットワーク・
+            // トレイと同じ枠に同居して「常駐アプリのまとまり」に見えたため分離した。
+            // バッテリー系だけ独立した枠にすることで、何の残量か一目で分かる。
+            //
+            // 充電中はアイコンを tertiary、残量低下時は error 色。
+            Rectangle {
+                visible: ConnectivityService.hasDart
+                height: 28
+                width: visible ? dartRow.implicitWidth + 16 : 0
+                anchors.verticalCenter: parent.verticalCenter
+                radius: Theme.shapeSm
+                color: Theme.m3SurfaceContainer
+
+                Row {
+                    id: dartRow
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.left: parent.left
+                    anchors.leftMargin: Theme.space8
+                    spacing: Theme.space4
+
+                    MaterialIcon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        name: "mouse"
+                        iconSize: 16
+                        iconColor: ConnectivityService.dartCharging
+                            ? Theme.m3Tertiary
+                            : (ConnectivityService.dartPercent <= 20
+                                ? Theme.m3Error
+                                : Theme.m3OnSurfaceVariant)
+                    }
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: ConnectivityService.dartPercent + "%"
+                        font.family: Theme.fontMono
+                        font.pixelSize: Theme.typeLabelMedium
+                        font.weight: Font.Medium
+                        color: ConnectivityService.dartPercent <= 20
+                            ? Theme.m3Error
+                            : Theme.m3OnSurface
+                    }
+
+                    // 充電中だけ稲妻アイコンを添える
+                    MaterialIcon {
+                        visible: ConnectivityService.dartCharging
+                        anchors.verticalCenter: parent.verticalCenter
+                        name: "bolt"
+                        iconSize: 14
+                        iconColor: Theme.m3Tertiary
+                    }
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: Quickshell.execDetached(["dartgui"])
                 }
             }
 
