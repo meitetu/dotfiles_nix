@@ -1,0 +1,394 @@
+#!/usr/bin/env python3
+"""dartctl - configure a HyperX Pulsefire Dart from the command line.
+
+The protocol implementation lives in dartcore.py; this file is only the CLI.
+Run ``dartctl --help`` for usage.
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+import time
+
+from dartcore import (
+    BUTTON_NAMES,
+    BTN_TYPES,
+    CMD_SET_BUTTON,
+    DPI_CODES,
+    EFFECTS,
+    MEDIA_CODES,
+    MOUSE_CODES,
+    POLLING,
+    ZONES,
+    Dart,
+    DartError,
+    LinkDown,
+    effect_name,
+    fmt_rgb,
+    parse_color,
+    protocol_speed,
+    ui_speed,
+)
+
+
+def cmd_info(args, dev: Dart) -> int:
+    mode, present = dev.connectivity()
+    print(f"link      : {'wireless dongle' if mode == 1 else 'wired'}")
+    print(f"mouse     : {'present' if present else 'asleep / absent'}")
+
+    if present:
+        info = dev.hw_info()
+        print(f"name      : {info.name}")
+        print(f"usb id    : {info.vendor_id:04x}:{info.product_id:04x}")
+        print(f"firmware  : {info.firmware}")
+        bat = dev.battery()
+        charge = "charging" if bat.charging else "on battery"
+        print(f"battery   : {bat.percent}% ({charge})")
+
+        dpi = dev.dpi_state()
+        print(f"dpi active: profile {dpi.active + 1}")
+        print(f"dpi mask  : 0x{dpi.enabled_mask:02x} "
+              f"({bin(dpi.enabled_mask & 0x1F)[2:].zfill(5)})")
+        for slot, value in enumerate(dpi.values):
+            mark = "*" if slot == dpi.active else " "
+            shown = f"{value} dpi" if value is not None else "disabled"
+            print(f"  {mark} profile {slot + 1}: {shown}")
+
+        for zone, state in dev.led_state().items():
+            print(f"led {zone:<6}: effect={effect_name(state.effect)} "
+                  f"colour={fmt_rgb(state.rgb)} brightness={state.brightness} "
+                  f"speed={ui_speed(state.speed)}")
+    print(f"device    : {dev.path}")
+    return 0
+
+
+def cmd_led(args, dev: Dart) -> int:
+    zone = ZONES[args.zone]
+    effect = EFFECTS[args.effect]
+    rgb = parse_color(args.color)
+    dev.set_led(
+        zone=zone,
+        effect=effect,
+        rgb=rgb,
+        brightness=args.brightness,
+        speed=protocol_speed(args.speed),
+    )
+    print(f"led: zone={args.zone} effect={args.effect} colour={fmt_rgb(rgb)} "
+          f"brightness={args.brightness} speed={args.speed}")
+    if args.save:
+        dev.save()
+        print("saved to on-board memory")
+    return 0
+
+
+def cmd_led_off(args, dev: Dart) -> int:
+    dev.set_led(zone=ZONES[args.zone], effect=EFFECTS["static"], rgb=(0, 0, 0),
+                brightness=0, speed=0)
+    print(f"led: zone={args.zone} off")
+    if args.save:
+        dev.save()
+        print("saved to on-board memory")
+    return 0
+
+
+def cmd_dpi(args, dev: Dart) -> int:
+    if args.action == "list":
+        state = dev.dpi_state()
+        for slot, value in enumerate(state.values):
+            mark = "*" if slot == state.active else " "
+            shown = f"{value} dpi" if value is not None else "disabled"
+            print(f"{mark} profile {slot + 1}: {shown}")
+        return 0
+
+    if args.action == "set":
+        if args.profile is None or args.dpi is None:
+            raise DartError("usage: dartctl dpi set <1-5> <dpi>")
+        slot = args.profile - 1
+        if not 0 <= slot <= 4:
+            raise DartError("profile must be 1-5")
+        state = dev.dpi_state()
+        bit = 1 << (4 - slot) if slot < 4 else None
+        if bit is not None and not state.enabled_mask & bit:
+            print(f"note: profile {args.profile} is disabled; enabling it first")
+            dev.set_dpi_enabled(state.enabled_mask | bit)
+            time.sleep(0.1)
+        dev.set_dpi_value(slot, args.dpi)
+        print(f"dpi: profile {args.profile} -> {args.dpi}")
+    elif args.action == "active":
+        slot = (args.profile or 1) - 1
+        dev.set_dpi_active(slot)
+        print(f"dpi: active profile -> {args.profile}")
+    elif args.action == "enable":
+        dev.set_dpi_enabled(args.mask)
+        print(f"dpi: enabled mask -> 0x{args.mask:02x}")
+    elif args.action == "color":
+        slot = (args.profile or 1) - 1
+        rgb = parse_color(args.color or "ffffff")
+        dev.set_dpi_color(slot, rgb)
+        print(f"dpi: profile {args.profile} colour -> {fmt_rgb(rgb)}")
+
+    if args.save:
+        dev.save()
+        print("saved to on-board memory")
+    return 0
+
+
+def cmd_buttons(args, dev: Dart) -> int:
+    if args.action == "list":
+        state = dev.buttons_state()
+        for i, (kind, code, extra) in enumerate(state):
+            name = BUTTON_NAMES[i] if i < len(BUTTON_NAMES) else f"#{i}"
+            kind_name = next((k for k, v in BTN_TYPES.items() if v == kind), f"0x{kind:02x}")
+            print(f"{name:<8} type={kind_name:<9} code=0x{code:02x} extra=0x{extra:02x}")
+        return 0
+
+    if args.button is None:
+        raise DartError("usage: dartctl buttons set <button> <function>")
+    if args.button not in BUTTON_NAMES:
+        raise DartError(f"button must be one of {', '.join(BUTTON_NAMES)}")
+    index = BUTTON_NAMES.index(args.button)
+
+    func = args.function
+    if func is None:
+        raise DartError("usage: dartctl buttons set <button> <function>")
+
+    if func in MOUSE_CODES:
+        kind, code = BTN_TYPES["mouse"], MOUSE_CODES[func]
+    elif func in MEDIA_CODES:
+        kind, code = BTN_TYPES["media"], MEDIA_CODES[func]
+    elif func in DPI_CODES:
+        kind, code = BTN_TYPES["dpi"], DPI_CODES[func]
+    elif func == "disabled":
+        kind, code = BTN_TYPES["macro"], 0x00
+    else:
+        # keyboard usage id
+        try:
+            code = int(func, 0)
+        except ValueError:
+            raise DartError(
+                f"unknown function '{func}'. Use one of {sorted(set(list(MOUSE_CODES) + list(MEDIA_CODES) + list(DPI_CODES)))}"
+                " or a numeric HID keyboard usage id."
+            )
+        kind = BTN_TYPES["keyboard"]
+
+    dev.set_button(index, kind, code)
+    print(f"buttons: {args.button} -> {func} (type=0x{kind:02x} code=0x{code:02x})")
+    if args.save:
+        dev.save()
+        print("saved to on-board memory")
+    return 0
+
+
+def cmd_polling(args, dev: Dart) -> int:
+    dev.set_polling(args.hz)
+    print(f"polling: {args.hz} Hz")
+    if args.save:
+        dev.save()
+        print("saved to on-board memory")
+    return 0
+
+
+def cmd_macro(args, dev: Dart) -> int:
+    import macro as macro_mod
+
+    if args.button not in BUTTON_NAMES:
+        raise DartError(f"button must be one of {', '.join(BUTTON_NAMES)}")
+    index = BUTTON_NAMES.index(args.button)
+
+    repeat = {
+        "single": macro_mod.REPEAT_SINGLE,
+        "toggle": macro_mod.REPEAT_TOGGLE,
+        "hold": macro_mod.REPEAT_HOLD,
+    }[args.repeat]
+
+    events = []
+    for step in args.steps:
+        kind, _, value = step.partition(":")
+        if not value:
+            raise DartError(f"bad step '{step}', expected type:value")
+        if kind == "key":
+            events.append(macro_mod.KeyEvent(int(value, 0), hold_ms=args.hold))
+        elif kind == "mouse":
+            name = value.lower()
+            code = macro_mod.MOUSE_BUTTONS.get(name)
+            if code is None:
+                raise DartError(
+                    f"unknown mouse button '{value}'; "
+                    f"use {', '.join(macro_mod.MOUSE_BUTTONS)}"
+                )
+            events.append(macro_mod.MouseEvent(code, hold_ms=args.hold))
+        elif kind == "delay":
+            events.append(macro_mod.Delay(int(value)))
+        else:
+            raise DartError(f"unknown step type '{kind}'")
+
+    if args.modifiers:
+        mods = 0
+        for name in args.modifiers.split(","):
+            bit = macro_mod.MODIFIERS.get(name.strip().lower())
+            if bit is None:
+                raise DartError(
+                    f"unknown modifier '{name}'; use {', '.join(macro_mod.MODIFIERS)}"
+                )
+            mods |= bit
+        for event in events:
+            if isinstance(event, macro_mod.KeyEvent):
+                event.modifiers = mods
+
+    packets = macro_mod.build_macro_packets(index, events, repeat)
+    for packet in packets:
+        dev._write(list(packet))
+        time.sleep(0.05)
+
+    print(f"macro: {args.button} <- {len(events)} step(s), repeat={args.repeat}")
+    print("       (experimental: layout taken from public notes, "
+          "not verified on this unit)")
+    if args.save:
+        dev.save()
+        print("saved to on-board memory")
+    return 0
+
+
+def cmd_raw(args, dev: Dart) -> int:
+    """Send an arbitrary hex packet - an escape hatch for further research."""
+    try:
+        payload = [int(b, 16) for b in args.hex.replace(",", " ").split()]
+    except ValueError:
+        raise DartError("--hex must be space or comma separated hex bytes")
+    if not payload:
+        raise DartError("empty packet")
+    if len(payload) > 64:
+        raise DartError("packet is limited to 64 bytes")
+    dev._write(payload)
+    print(f"sent {len(payload)} byte(s): {bytes(payload).hex(' ')}")
+    if args.read:
+        time.sleep(0.2)
+        rep = dev.transfer(payload, payload[0])
+        print("reply:", rep[:args.read].hex(" ") if rep else "none")
+    return 0
+
+
+def cmd_save(args, dev: Dart) -> int:
+    dev.save()
+    print("saved current configuration to on-board memory")
+    return 0
+
+
+def cmd_wake(args, dev: Dart) -> int:
+    if dev.wait_ready(args.timeout):
+        print("mouse is awake and reachable")
+        return 0
+    print("mouse did not respond; check that it is switched on", file=sys.stderr)
+    return 1
+
+
+# --------------------------------------------------------------------------
+# entry point
+# --------------------------------------------------------------------------
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(
+        prog="dartctl",
+        description="Configure a HyperX Pulsefire Dart on Linux (NGENUITY protocol).",
+    )
+    p.add_argument("--device", help="hidraw path (default: auto-detect)")
+    sub = p.add_subparsers(dest="command", required=True)
+
+    sp = sub.add_parser("info", help="show device, battery, DPI and LED state")
+    sp.set_defaults(func=cmd_info)
+
+    sp = sub.add_parser("wake", help="wait until the mouse answers")
+    sp.add_argument("--timeout", type=float, default=10.0)
+    sp.set_defaults(func=cmd_wake)
+
+    sp = sub.add_parser("led", help="set LED colour / effect")
+    sp.add_argument("--zone", choices=sorted(ZONES), default="both")
+    sp.add_argument("--effect", choices=sorted(EFFECTS), default="static")
+    sp.add_argument("--color", default="ffffff", help="hex RGB, e.g. ff0000")
+    sp.add_argument("--brightness", type=int, default=100, help="0-100")
+    sp.add_argument("--speed", type=int, default=50, help="0-100 effect speed")
+    sp.add_argument("--save", action="store_true")
+    sp.set_defaults(func=cmd_led)
+
+    sp = sub.add_parser("led-off", help="turn the LEDs off")
+    sp.add_argument("--zone", choices=sorted(ZONES), default="both")
+    sp.add_argument("--save", action="store_true")
+    sp.set_defaults(func=cmd_led_off)
+
+    sp = sub.add_parser("dpi", help="inspect or change DPI profiles")
+    sp.add_argument("action", choices=["list", "set", "active", "enable", "color"])
+    sp.add_argument("profile", nargs="?", type=int)
+    sp.add_argument("dpi", nargs="?", type=int)
+    sp.add_argument("--mask", type=lambda s: int(s, 0), default=0x0F)
+    sp.add_argument("--color")
+    sp.add_argument("--save", action="store_true")
+    sp.set_defaults(func=cmd_dpi)
+
+    sp = sub.add_parser("buttons", help="inspect or remap buttons")
+    sp.add_argument("action", choices=["list", "set"])
+    sp.add_argument("button", nargs="?", help=f"one of {', '.join(BUTTON_NAMES)}")
+    sp.add_argument("function", nargs="?", help="mouse/media/dpi function or HID usage id")
+    sp.add_argument("--save", action="store_true")
+    sp.set_defaults(func=cmd_buttons)
+
+    sp = sub.add_parser("polling", help="set the polling rate")
+    sp.add_argument("hz", type=int, choices=sorted(POLLING))
+    sp.add_argument("--save", action="store_true")
+    sp.set_defaults(func=cmd_polling)
+
+    sp = sub.add_parser("save", help="write the current settings to on-board memory")
+    sp.set_defaults(func=cmd_save)
+
+    sp = sub.add_parser("macro", help="assign a macro to a button (experimental)")
+    sp.add_argument("button", help=f"one of {', '.join(BUTTON_NAMES)}")
+    sp.add_argument("steps", nargs="+",
+                    help="key:0x04  mouse:left  delay:250")
+    sp.add_argument("--modifiers", help="comma separated, e.g. lctrl,lshift")
+    sp.add_argument("--hold", type=int, default=0,
+                    help="hold time per event in ms (default 0)")
+    sp.add_argument("--repeat", choices=["single", "toggle", "hold"],
+                    default="single")
+    sp.add_argument("--save", action="store_true")
+    sp.set_defaults(func=cmd_macro)
+
+    sp = sub.add_parser("raw", help="send a raw hex packet (for research)")
+    sp.add_argument("hex", help="e.g. 'd2 20 00 08 ff 00 00 ...'")
+    sp.add_argument("--read", type=int, default=16,
+                    help="bytes of the reply to print (0 = skip)")
+    sp.set_defaults(func=cmd_raw)
+
+    return p
+
+
+def main(argv: Optional[list[str]] = None) -> int:
+    args = build_parser().parse_args(argv)
+    try:
+        with Dart(args.device) as dev:
+            if args.command != "wake" and not dev.is_present():
+                raise LinkDown(
+                    "the mouse is asleep (or switched off).\n"
+                    "Move the mouse to wake it, then retry. "
+                    "Use 'dartctl wake' to wait for it."
+                )
+            return args.func(args, dev)
+    except LinkDown as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    except DartError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    except PermissionError:
+        print(
+            "error: permission denied on the hidraw device.\n"
+            "Install a udev rule (see PROTOCOL.md section 6) or run as root.",
+            file=sys.stderr,
+        )
+        return 3
+    except KeyboardInterrupt:
+        return 130
+
+
+if __name__ == "__main__":
+    sys.exit(main())

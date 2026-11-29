@@ -1,0 +1,839 @@
+#!/usr/bin/env python3
+"""dartgui - GTK4 control panel for the HyperX Pulsefire Dart.
+
+Designed for a Wayland desktop (Hyprland): native GTK4, no XWayland, no
+client-side decorations that clash with the compositor.
+
+    dartgui                 open the window
+    dartgui --page lighting start on a specific page
+                            (status | lighting | dpi | buttons)
+    dartgui --lang ja --tone pompom
+                            Japanese UI in the cheerful voice
+"""
+
+from __future__ import annotations
+
+import sys
+import threading
+import time
+from typing import Optional
+
+try:
+    import gi
+
+    gi.require_version("Gtk", "4.0")
+    from gi.repository import GLib, Gtk, Gdk
+except (ImportError, ValueError) as exc:  # pragma: no cover - import guard
+    print(
+        "dartgui needs GTK4 and PyGObject.\n"
+        "On NixOS: programs.dartgui.enable = true;\n"
+        f"({exc})",
+        file=sys.stderr,
+    )
+    raise SystemExit(3)
+
+from darti18n import LANGUAGES, TONES, Translator
+from dartcore import (
+    BUTTON_NAMES,
+    DPI_CODES,
+    EFFECTS,
+    LED_BOTH,
+    LED_LOGO,
+    LED_SCROLL,
+    MEDIA_CODES,
+    MOUSE_CODES,
+    POLLING,
+    Dart,
+    DartError,
+    LinkDown,
+    effect_name,
+    fmt_rgb,
+    protocol_speed,
+    ui_speed,
+)
+
+APP_ID = "io.github.dartctl.DartGui"
+
+# Preset colours, keyed for translation.
+PRESETS = [
+    ("colour_red", (255, 0, 0)),
+    ("colour_orange", (255, 128, 0)),
+    ("colour_yellow", (255, 255, 0)),
+    ("colour_green", (0, 255, 0)),
+    ("colour_cyan", (0, 255, 255)),
+    ("colour_blue", (0, 0, 255)),
+    ("colour_purple", (160, 0, 255)),
+    ("colour_white", (255, 255, 255)),
+]
+
+EFFECT_LABELS = [
+    ("effect_static", EFFECTS["static"]),
+    ("effect_breathing", EFFECTS["breathing"]),
+    ("effect_spectrum", EFFECTS["spectrum"]),
+    ("effect_spectrum_alt", EFFECTS["spectrum-alt"]),
+    ("effect_reactive", EFFECTS["reactive"]),
+]
+
+BUTTON_KEY_NAMES = {
+    "left": "button_left",
+    "right": "button_right",
+    "middle": "button_middle",
+    "forward": "button_forward",
+    "back": "button_back",
+    "dpi": "button_dpi",
+}
+
+
+class DartWorker:
+    """Serialises device access off the GTK main loop."""
+
+    def __init__(self):
+        self._lock = threading.Lock()
+        self._dev: Optional[Dart] = None
+        self.last_error: Optional[str] = None
+
+    @property
+    def dev(self) -> Dart:
+        if self._dev is None:
+            self._dev = Dart()
+            self._dev.open()
+        return self._dev
+
+    def run(self, fn, on_done=None):
+        def target():
+            error = None
+            result = None
+            with self._lock:
+                try:
+                    result = fn(self.dev)
+                except LinkDown as exc:
+                    error = str(exc)
+                except DartError as exc:
+                    error = str(exc)
+                except Exception as exc:  # pragma: no cover
+                    error = f"{type(exc).__name__}: {exc}"
+            self.last_error = error
+
+            def finish():
+                if on_done is not None:
+                    on_done(result, error)
+                return False
+
+            GLib.idle_add(finish)
+
+        threading.Thread(target=target, daemon=True).start()
+
+
+def labelled(text: str) -> Gtk.Label:
+    label = Gtk.Label(label=text)
+    label.set_xalign(0.0)
+    label.add_css_class("dim-label")
+    return label
+
+
+def section(title: str) -> Gtk.Box:
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+    heading = Gtk.Label(label=title)
+    heading.set_xalign(0.0)
+    heading.add_css_class("heading")
+    box.append(heading)
+    frame = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+    frame.add_css_class("card")
+    box.append(frame)
+    box.inner = frame
+    return box
+
+
+class DartWindow(Gtk.ApplicationWindow):
+    def __init__(self, app: Gtk.Application, tr: Translator):
+        super().__init__(application=app, title=tr("title"))
+        self.set_default_size(560, 760)
+
+        self.tr = tr
+        self.worker = DartWorker()
+        self._loading = False
+        self._last_state = None
+        # GTK can emit notify::selected while a DropDown is being realised,
+        # which would silently reset the requested language/tone. Ignore
+        # selector signals until the window is fully built.
+        self._syncing = True
+
+        header = Gtk.HeaderBar()
+        self.set_titlebar(header)
+
+        self.refresh_button = Gtk.Button()
+        self.refresh_button.connect("clicked", lambda *_: self.reload())
+        header.pack_start(self.refresh_button)
+
+        # language / tone selectors
+        self.lang_dropdown = Gtk.DropDown.new_from_strings(["EN", "日本語"])
+        self.lang_dropdown.set_tooltip_text(tr("language"))
+        self.lang_dropdown.set_selected(LANGUAGES.index(tr.language))
+        self.lang_dropdown.connect("notify::selected", self._on_language)
+
+        self.tone_dropdown = Gtk.DropDown.new_from_strings(
+            ["plain", "pompom (かわいい)"]
+        )
+        self.tone_dropdown.set_tooltip_text(tr("tone"))
+        self.tone_dropdown.set_selected(TONES.index(tr.tone))
+        self.tone_dropdown.connect("notify::selected", self._on_tone)
+
+        header.pack_end(self.tone_dropdown)
+        header.pack_end(self.lang_dropdown)
+
+        self.status = Gtk.Label(label="")
+        self.status.add_css_class("dim-label")
+        header.pack_end(self.status)
+
+        # Content is rebuilt whenever the language or tone changes, so it lives
+        # in a swappable container rather than being attached to the window.
+        self.content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        self.set_child(self.content)
+
+        self.banner = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        self.banner.add_css_class("card")
+        self.banner.set_margin_top(6)
+        self.banner.set_margin_start(12)
+        self.banner.set_margin_end(12)
+        self.banner.set_visible(False)
+        self.banner_label = Gtk.Label()
+        self.banner_label.set_wrap(True)
+        self.banner_label.set_xalign(0.0)
+        self.banner_label.set_hexpand(True)
+        self.banner.append(self.banner_label)
+
+        self.stack = Gtk.Stack()
+        self.stack.set_transition_type(Gtk.StackTransitionType.CROSSFADE)
+        self.stack_switcher = Gtk.StackSwitcher()
+        self.stack_switcher.set_stack(self.stack)
+
+        self._build_ui()
+        self.tr.on_change(self._rebuild)
+        self._syncing = False
+        self.reload()
+
+    def _build_ui(self) -> None:
+        """(Re)build every translated widget."""
+        tr = self.tr
+        self.set_title(tr("title"))
+        self.refresh_button.set_label(tr("refresh"))
+
+        # drop any previous children of the content box
+        child = self.content.get_first_child()
+        while child is not None:
+            nxt = child.get_next_sibling()
+            self.content.remove(child)
+            child = nxt
+
+        self.content.append(self.banner)
+
+        switcher_bar = Gtk.Box()
+        switcher_bar.set_halign(Gtk.Align.CENTER)
+        switcher_bar.append(self.stack_switcher)
+        self.content.append(switcher_bar)
+
+        scroller = Gtk.ScrolledWindow()
+        scroller.set_vexpand(True)
+        scroller.set_child(self.stack)
+        self.content.append(scroller)
+
+        for child in list(self._stack_children()):
+            self.stack.remove(child)
+
+        self.stack.add_titled(self._build_status_page(), "status", tr("tab_status"))
+        self.stack.add_titled(self._build_led_page(), "led", tr("tab_lighting"))
+        self.stack.add_titled(self._build_dpi_page(), "dpi", tr("tab_dpi"))
+        self.stack.add_titled(self._build_buttons_page(), "buttons",
+                              tr("tab_buttons"))
+
+    def _stack_children(self):
+        child = self.stack.get_first_child()
+        while child is not None:
+            yield child
+            child = child.get_next_sibling()
+
+    def _on_language(self, dropdown, _param=None) -> None:
+        if self._syncing:
+            return
+        lang = LANGUAGES[dropdown.get_selected()]
+        if lang != self.tr.language:
+            self.tr.set_language(lang)
+            self.tr.save()
+
+    def _on_tone(self, dropdown, _param=None) -> None:
+        if self._syncing:
+            return
+        tone = TONES[dropdown.get_selected()]
+        if tone != self.tr.tone:
+            self.tr.set_tone(tone)
+            self.tr.save()
+
+    def _rebuild(self) -> None:
+        previous = self._last_state
+        self._syncing = True
+        self.lang_dropdown.set_selected(LANGUAGES.index(self.tr.language))
+        self.tone_dropdown.set_selected(TONES.index(self.tr.tone))
+        self._build_ui()
+        self._syncing = False
+        if previous is not None:
+            self._apply_state(previous, None)
+
+    # ------------------------------------------------------------------
+    # pages
+    # ------------------------------------------------------------------
+    def _build_status_page(self) -> Gtk.Widget:
+        tr = self.tr
+        page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16)
+        page.set_margin_top(16)
+        page.set_margin_bottom(16)
+        page.set_margin_start(16)
+        page.set_margin_end(16)
+
+        info = section(tr("section_device"))
+        self.info_rows = {}
+        for key in ("name", "usb", "firmware", "battery", "device"):
+            row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+            row.append(labelled(tr(key)))
+            value = Gtk.Label(label="-")
+            value.set_xalign(0.0)
+            value.set_hexpand(True)
+            value.set_selectable(True)
+            row.append(value)
+            info.inner.append(row)
+            self.info_rows[key] = value
+        page.append(info)
+
+        battery_box = section(tr("section_battery"))
+        self.battery_bar = Gtk.LevelBar()
+        self.battery_bar.set_min_value(0)
+        self.battery_bar.set_max_value(100)
+        self.battery_bar.set_value(0)
+        self.battery_bar.set_size_request(-1, 10)
+        battery_box.inner.append(self.battery_bar)
+        self.battery_text = Gtk.Label(label="-")
+        self.battery_text.set_xalign(0.0)
+        battery_box.inner.append(self.battery_text)
+        page.append(battery_box)
+
+        actions = section(tr("section_save"))
+        save_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        self.save_button = Gtk.Button(label=tr("save_button"))
+        self.save_button.add_css_class("suggested-action")
+        self.save_button.connect("clicked", self._on_save)
+        save_row.append(self.save_button)
+        hint = Gtk.Label(label=tr("save_hint"))
+        hint.set_wrap(True)
+        hint.set_xalign(0.0)
+        hint.add_css_class("dim-label")
+        actions.inner.append(save_row)
+        actions.inner.append(hint)
+        page.append(actions)
+
+        return page
+
+    def _build_led_page(self) -> Gtk.Widget:
+        tr = self.tr
+        page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16)
+        page.set_margin_top(16)
+        page.set_margin_bottom(16)
+        page.set_margin_start(16)
+        page.set_margin_end(16)
+
+        self.zone_widgets = {}
+        for key, title_key in (("logo", "logo"), ("wheel", "wheel")):
+            title = tr(title_key)
+            block = section(title)
+
+            effect_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+            effect_row.append(labelled(tr("effect")))
+            dropdown = Gtk.DropDown.new_from_strings(
+                [tr(key) for key, _ in EFFECT_LABELS]
+            )
+            dropdown.set_hexpand(True)
+            dropdown.connect("notify::selected", self._on_led_changed)
+            effect_row.append(dropdown)
+            block.inner.append(effect_row)
+
+            colour_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+            colour_row.append(labelled(tr("colour")))
+            swatches = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
+            swatches.set_hexpand(True)
+            buttons = []
+            for name_key, rgb in PRESETS:
+                btn = Gtk.Button()
+                btn.set_tooltip_text(tr(name_key))
+                btn.add_css_class("circular")
+                btn.set_size_request(24, 24)
+                provider = Gtk.CssProvider()
+                provider.load_from_string(
+                    f"button {{ background: {fmt_rgb(rgb)}; "
+                    f"min-width: 20px; min-height: 20px; }}"
+                )
+                btn.get_style_context().add_provider(
+                    provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+                )
+                btn.connect(
+                    "clicked", lambda *_a, r=rgb, k=key: self._pick_colour(k, r)
+                )
+                swatches.append(btn)
+                buttons.append((btn, rgb))
+            colour_row.append(swatches)
+            block.inner.append(colour_row)
+
+            colour_display = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            colour_button = Gtk.ColorButton()
+            colour_button.set_title(f"{title} — {tr('colour')}")
+            colour_button.connect(
+                "notify::rgba",
+                lambda *_args, k=key: self._on_colour_button(k, *_args[:1]),
+            )
+            colour_display.append(labelled(tr("custom")))
+            colour_display.append(colour_button)
+            block.inner.append(colour_display)
+
+            bright_row, bright_scale = self._slider(tr("brightness"), 0, 100, 100)
+            bright_scale.connect("value-changed", self._on_led_changed)
+            block.inner.append(bright_row)
+
+            speed_row, speed_scale = self._slider(tr("effect_speed"), 0, 100, 50)
+            speed_scale.connect("value-changed", self._on_led_changed)
+            block.inner.append(speed_row)
+
+            page.append(block)
+            self.zone_widgets[key] = {
+                "effect": dropdown,
+                "swatches": buttons,
+                "colour": colour_button,
+                "brightness": bright_scale,
+                "speed": speed_scale,
+            }
+
+        both_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        apply_all = Gtk.Button(label=tr("apply_both"))
+        apply_all.connect("clicked", self._on_apply_both)
+        both_row.append(apply_all)
+        page.append(both_row)
+
+        return page
+
+    def _build_dpi_page(self) -> Gtk.Widget:
+        tr = self.tr
+        page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16)
+        page.set_margin_top(16)
+        page.set_margin_bottom(16)
+        page.set_margin_start(16)
+        page.set_margin_end(16)
+
+        block = section(tr("section_dpi"))
+        self.dpi_rows = []
+        for slot in range(5):
+            row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+
+            enable = Gtk.CheckButton(label=tr("profile", n=slot + 1))
+            enable.connect("toggled", self._on_dpi_toggled, slot)
+            row.append(enable)
+
+            spin = Gtk.SpinButton.new_with_range(50, 16000, 50)
+            spin.set_hexpand(True)
+            spin.connect("value-changed", self._on_dpi_value, slot)
+            row.append(spin)
+
+            active = Gtk.Button(label=tr("activate"))
+            active.connect("clicked", lambda *_a, s=slot: self._set_active(s))
+            row.append(active)
+
+            block.inner.append(row)
+            self.dpi_rows.append({"enable": enable, "spin": spin, "active": active})
+        page.append(block)
+
+        poll = section(tr("section_polling"))
+        poll_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        poll_row.append(labelled(tr("rate")))
+        self.poll_dropdown = Gtk.DropDown.new_from_strings(
+            [f"{hz} Hz" for hz in sorted(POLLING)]
+        )
+        self.poll_dropdown.set_selected(3)   # 1000 Hz default
+        self.poll_dropdown.set_hexpand(True)
+        poll_row.append(self.poll_dropdown)
+        apply_poll = Gtk.Button(label=tr("apply"))
+        apply_poll.connect("clicked", self._on_polling)
+        poll_row.append(apply_poll)
+        poll.inner.append(poll_row)
+        note = Gtk.Label(label=tr("polling_note"))
+        note.set_wrap(True)
+        note.set_xalign(0.0)
+        note.add_css_class("dim-label")
+        poll.inner.append(note)
+        page.append(poll)
+
+        return page
+
+    def _build_buttons_page(self) -> Gtk.Widget:
+        tr = self.tr
+        page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16)
+        page.set_margin_top(16)
+        page.set_margin_bottom(16)
+        page.set_margin_start(16)
+        page.set_margin_end(16)
+
+        block = section(tr("section_buttons"))
+
+        warning = Gtk.Label(label=tr("buttons_warning"))
+        warning.set_wrap(True)
+        warning.set_xalign(0.0)
+        warning.add_css_class("dim-label")
+        block.inner.append(warning)
+
+        functions = (
+            [tr("unchanged")]
+            + [f"{tr('mouse')}: {n}" for n in MOUSE_CODES]
+            + [f"{tr('media')}: {n}" for n in MEDIA_CODES]
+            + [f"{tr('dpi')}: {n}" for n in DPI_CODES]
+        )
+
+        self.button_rows = []
+        for index, name in enumerate(BUTTON_NAMES):
+            row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            row.append(labelled(tr(BUTTON_KEY_NAMES.get(name, name))))
+            dropdown = Gtk.DropDown.new_from_strings(functions)
+            dropdown.set_hexpand(True)
+            row.append(dropdown)
+            apply = Gtk.Button(label=tr("apply"))
+            apply.connect("clicked", self._on_button_apply, index, dropdown)
+            row.append(apply)
+            block.inner.append(row)
+            self.button_rows.append(dropdown)
+
+        page.append(block)
+        return page
+
+    # ------------------------------------------------------------------
+    # small widgets
+    # ------------------------------------------------------------------
+    @staticmethod
+    def _slider(text: str, low: int, high: int, value: int):
+        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        row.append(labelled(text))
+        scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, low, high, 1)
+        scale.set_value(value)
+        scale.set_hexpand(True)
+        scale.set_draw_value(True)
+        row.append(scale)
+        return row, scale
+
+    # ------------------------------------------------------------------
+    # feedback
+    # ------------------------------------------------------------------
+    def _say(self, message: str, error: bool = False) -> None:
+        self.banner_label.set_text(message)
+        if error:
+            self.banner.add_css_class("error")
+        else:
+            self.banner.remove_css_class("error")
+        self.banner.set_visible(True)
+        # Info messages auto-hide; errors stay until the next successful read,
+        # otherwise "the mouse is asleep" disappears and the UI looks broken.
+        if not error:
+            GLib.timeout_add_seconds(
+                4, lambda: self.banner.set_visible(False) or False
+            )
+
+    def _on_save(self, *_):
+        self.worker.run(lambda d: d.save(), lambda r, e: self._say(
+            e or self.tr("saved"), bool(e)))
+
+    # ------------------------------------------------------------------
+    # data loading
+    # ------------------------------------------------------------------
+    def reload(self) -> None:
+        self.status.set_text(self.tr("reading"))
+
+        def work(d):
+            mode, present = d.connectivity()
+            data = {"mode": mode, "present": present, "partial": []}
+            if present:
+                # Read each block independently: the mouse can fall asleep
+                # mid-refresh, and one failure must not lose the rest.
+                for key, fn in (
+                    ("hw", d.hw_info),
+                    ("battery", d.battery),
+                    ("dpi", d.dpi_state),
+                    ("led", d.led_state),
+                    ("buttons", d.buttons_state),
+                ):
+                    try:
+                        data[key] = fn()
+                    except DartError:
+                        data["partial"].append(key)
+                present = not data["partial"]
+                data["present"] = present
+            data["path"] = d.path
+            return data
+
+        self.worker.run(work, self._apply_state)
+
+    def _apply_state(self, data, error) -> None:
+        if error:
+            self.status.set_text(self.tr("error"))
+            self._say(error, error=True)
+            return
+
+        self.status.set_text(
+            self.tr("wireless") if data["mode"] == 1 else self.tr("wired")
+        )
+        if not data["present"]:
+            self._say(self.tr("asleep"), error=True)
+            # Show placeholders rather than empty fields, so it is obvious the
+            # read failed instead of the values being zero.
+            placeholder = "—"
+            for key in ("name", "usb", "firmware", "battery"):
+                self.info_rows[key].set_text(placeholder)
+            self.info_rows["device"].set_text(data["path"])
+            if not data.get("hw"):
+                return
+
+        self._last_state = data
+        self.banner.set_visible(False)
+
+        hw = data.get("hw")
+        if hw is not None:
+            self.info_rows["name"].set_text(hw.name)
+            self.info_rows["usb"].set_text(f"{hw.vendor_id:04x}:{hw.product_id:04x}")
+            self.info_rows["firmware"].set_text(hw.firmware)
+        self.info_rows["device"].set_text(data["path"])
+
+        battery = data.get("battery")
+        if battery is not None:
+            charge_key = "charging" if battery.charging else "on_battery"
+            self.info_rows["battery"].set_text(
+                f"{battery.percent}% ({self.tr(charge_key)})"
+            )
+            self.battery_bar.set_value(battery.percent)
+            self.battery_text.set_text(f"{battery.percent}%")
+
+        # LED
+        led = data.get("led")
+        if led is None:
+            return
+        self._loading = True
+        for key in ("logo", "wheel"):
+            zone = led[key]
+            w = self.zone_widgets[key]
+            index = next(
+                (i for i, (_, code) in enumerate(EFFECT_LABELS) if code == zone.effect),
+                0,
+            )
+            w["effect"].set_selected(index)
+            w["brightness"].set_value(zone.brightness)
+            w["speed"].set_value(ui_speed(zone.speed))
+            colour = Gdk.RGBA()
+            colour.parse(fmt_rgb(zone.rgb))
+            w["colour"].set_rgba(colour)
+        self._loading = False
+
+        # DPI
+        dpi = data.get("dpi")
+        if dpi is None:
+            return
+        self._loading = True
+        for slot, row in enumerate(self.dpi_rows):
+            enabled = dpi.values[slot] is not None
+            row["enable"].set_active(enabled)
+            row["spin"].set_sensitive(enabled)
+            row["spin"].set_value(dpi.values[slot] or 800)
+            row["active"].set_sensitive(enabled)
+            if slot == dpi.active:
+                row["active"].add_css_class("suggested-action")
+            else:
+                row["active"].remove_css_class("suggested-action")
+        self._loading = False
+
+        # Buttons: show stored values read-only, no editing preselected
+        for row in self.button_rows:
+            row.set_selected(0)
+
+    # ------------------------------------------------------------------
+    # handlers
+    # ------------------------------------------------------------------
+    def _pick_colour(self, zone: str, rgb) -> None:
+        colour = Gdk.RGBA()
+        colour.parse(fmt_rgb(rgb))
+        self.zone_widgets[zone]["colour"].set_rgba(colour)
+
+    def _on_colour_button(self, zone: str, button=None) -> None:
+        if self._loading:
+            return
+        # Read the colour from the widget rather than from the signal payload:
+        # "notify::rgba" passes a GParamSpec, not the colour.
+        widget = button if button is not None else self.zone_widgets[zone]["colour"]
+        rgba = widget.get_rgba()
+        rgb = (int(rgba.red * 255), int(rgba.green * 255), int(rgba.blue * 255))
+        self._push_led(zone, rgb)
+
+    def _on_led_changed(self, *_):
+        if self._loading:
+            return
+        for zone in ("logo", "wheel"):
+            w = self.zone_widgets[zone]
+            rgba = w["colour"].get_rgba()
+            rgb = (int(rgba.red * 255), int(rgba.green * 255), int(rgba.blue * 255))
+            self._push_led(zone, rgb)
+
+    def _push_led(self, zone: str, rgb) -> None:
+        w = self.zone_widgets[zone]
+        effect = EFFECT_LABELS[w["effect"].get_selected()][1]
+        brightness = int(w["brightness"].get_value())
+        speed = protocol_speed(int(w["speed"].get_value()))
+        target = LED_LOGO if zone == "logo" else LED_SCROLL
+
+        def work(d):
+            d.set_led(zone=target, effect=effect, rgb=rgb,
+                      brightness=brightness, speed=speed)
+
+        self.worker.run(work, lambda r, e: e and self._say(e, error=True))
+
+    def _on_apply_both(self, *_):
+        w = self.zone_widgets["logo"]
+        effect = EFFECT_LABELS[w["effect"].get_selected()][1]
+        rgba = w["colour"].get_rgba()
+        rgb = (int(rgba.red * 255), int(rgba.green * 255), int(rgba.blue * 255))
+        brightness = int(w["brightness"].get_value())
+        speed = protocol_speed(int(w["speed"].get_value()))
+
+        def work(d):
+            d.set_led(zone=LED_BOTH, effect=effect, rgb=rgb,
+                      brightness=brightness, speed=speed)
+
+        self.worker.run(work, lambda r, e: self._say(
+            e or self.tr("applied_both"), bool(e)))
+
+    def _on_dpi_toggled(self, check, slot: int) -> None:
+        if self._loading:
+            return
+        self.dpi_rows[slot]["spin"].set_sensitive(check.get_active())
+
+        def work(d):
+            state = d.dpi_state()
+            bit = 1 << slot
+            mask = state.enabled_mask | bit if check.get_active() \
+                else state.enabled_mask & ~bit
+            d.set_dpi_enabled(mask)
+
+        self.worker.run(work, lambda r, e: e and self._say(e, error=True))
+
+    def _on_dpi_value(self, spin, slot: int) -> None:
+        if self._loading:
+            return
+        value = int(spin.get_value())
+
+        def work(d):
+            d.set_dpi_value(slot, value)
+
+        self.worker.run(work, lambda r, e: e and self._say(e, error=True))
+
+    def _set_active(self, slot: int) -> None:
+        def work(d):
+            d.set_dpi_active(slot)
+
+        self.worker.run(work, lambda r, e: self._say(
+            e or self.tr("profile_active", n=slot + 1), bool(e)))
+
+    def _on_polling(self, *_):
+        hz = sorted(POLLING)[self.poll_dropdown.get_selected()]
+
+        def work(d):
+            d.set_polling(hz)
+
+        self.worker.run(work, lambda r, e: self._say(
+            e or self.tr("polling_set", hz=hz), bool(e)))
+
+    def _on_button_apply(self, button, index: int, dropdown) -> None:
+        selected = dropdown.get_selected()
+        if selected == 0:
+            self._say(self.tr("pick_function"), error=True)
+            return
+        label = dropdown.get_model().get_string(selected)
+        kind_name, _, function = label.partition(": ")
+        # map the localized prefix back to the protocol type
+        for key, internal in ((self.tr("mouse"), "mouse"),
+                              (self.tr("media"), "media"),
+                              (self.tr("dpi"), "dpi")):
+            if kind_name == key:
+                kind_name = internal
+                break
+        function = function.strip()
+
+        kind = None
+        code = None
+        if kind_name == "mouse":
+            kind, code = 0x01, MOUSE_CODES[function]
+        elif kind_name == "media":
+            kind, code = 0x03, MEDIA_CODES[function]
+        elif kind_name == "dpi":
+            kind, code = 0x07, DPI_CODES[function]
+
+        def work(d):
+            d.set_button(index, kind, code)
+
+        self.worker.run(work, lambda r, e: self._say(
+            e or self.tr("remapped", button=BUTTON_NAMES[index]), bool(e)))
+
+
+PAGE_ALIASES = {
+    "status": "status",
+    "lighting": "led",
+    "led": "led",
+    "dpi": "dpi",
+    "buttons": "buttons",
+}
+
+
+class DartGui(Gtk.Application):
+    def __init__(self, start_page: str = "status", tr: Optional[Translator] = None):
+        super().__init__(application_id=APP_ID)
+        self.start_page = start_page
+        self.tr = tr or Translator()
+
+    def do_activate(self) -> None:
+        window = DartWindow(self, self.tr)
+        window.stack.set_visible_child_name(self.start_page)
+        window.present()
+
+
+def main(argv: Optional[list[str]] = None) -> int:
+    argv = argv if argv is not None else sys.argv
+    page = "status"
+    tr = Translator()
+    tr.load()
+    for index, arg in enumerate(argv):
+        if arg == "--lang" and index + 1 < len(argv):
+            tr.set_language(argv[index + 1].lower())
+        elif arg.startswith("--lang="):
+            tr.set_language(arg.split("=", 1)[1].lower())
+        elif arg == "--tone" and index + 1 < len(argv):
+            tr.set_tone(argv[index + 1].lower())
+        elif arg.startswith("--tone="):
+            tr.set_tone(arg.split("=", 1)[1].lower())
+    for index, arg in enumerate(argv):
+        if arg == "--page" and index + 1 < len(argv):
+            requested = argv[index + 1].lower()
+            page = PAGE_ALIASES.get(requested)
+            if page is None:
+                print(
+                    f"unknown page '{requested}'; "
+                    f"choose from {', '.join(sorted(PAGE_ALIASES))}",
+                    file=sys.stderr,
+                )
+                return 2
+        elif arg.startswith("--page="):
+            requested = arg.split("=", 1)[1].lower()
+            page = PAGE_ALIASES.get(requested)
+            if page is None:
+                print(f"unknown page '{requested}'", file=sys.stderr)
+                return 2
+    app = DartGui(start_page=page, tr=tr)
+    return app.run([argv[0]])
+
+
+if __name__ == "__main__":
+    sys.exit(main())
