@@ -24,21 +24,23 @@ if f then
 end
 
 -- ---- フォールバック (user-monitors.lua が無いときだけ使う) ----------------
--- Left:  DP-2 (Dell E1916H, 1366x768)  — 下端を DP-1 と揃える
--- Right: DP-1 (Dell S2421HS, 1920x1080, Primary)
+-- Left:  HDMI-A-1 (I-O DATA DIOS-MF241X, 1920x1080)
+-- Right: DP-1     (Dell S2421HS, 1920x1080, Primary)
 --
--- 1080 (DP-1 の高さ) - 768 (DP-2 の高さ) = 312 だけ DP-2 を下げる。
+-- 2026-11-29 にモニタを入れ替えた。以前は DP-2 (Dell E1916H, 1366x768) を
+-- 左に置いていたが、今は両方 1920x1080 で下端・上端とも揃う。
+-- x を 0 から詰めることで、画面左に死んだ領域 (x=0..1366) が残らない。
 hl.monitor({
-    output   = "DP-2",
-    mode     = "1366x768@59.79",
-    position = "0x312",
+    output   = "HDMI-A-1",
+    mode     = "1920x1080@60.00",
+    position = "0x0",
     scale    = 1,
 })
 
 hl.monitor({
     output   = "DP-1",
     mode     = "1920x1080@60.00",
-    position = "1366x0",
+    position = "1920x0",
     scale    = 1,
 })
 

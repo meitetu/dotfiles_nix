@@ -3,11 +3,14 @@
 -- ============================================================================
 
 -- Primary workspaces anchored comfortably across monitors
--- DP-1 (1920x1080) がメイン、DP-2 (1366x768) がサブ。
+-- DP-1 (Dell S2421HS, 1920x1080) がメイン (右)、
+-- HDMI-A-1 (I-O DATA DIOS-MF241X, 1920x1080) がサブ (左)。
+-- 2026-11-29 に DP-2 (1366x768) から HDMI-A-1 に置き換わった。
 hl.workspace_rule({ workspace = "1", monitor = "DP-1", default = true, persistent = true })
 hl.workspace_rule({ workspace = "2", monitor = "DP-1", persistent = true })
 hl.workspace_rule({ workspace = "3", monitor = "DP-1" })
-hl.workspace_rule({ workspace = "4", monitor = "DP-2", default = true, persistent = true })
+hl.workspace_rule({ workspace = "4", monitor = "HDMI-A-1", persistent = true })
+hl.workspace_rule({ workspace = "5", monitor = "HDMI-A-1", default = true, persistent = true })
 
 -- Standard usability fixes
 hl.window_rule({
