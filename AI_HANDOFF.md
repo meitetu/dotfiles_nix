@@ -67,7 +67,7 @@ pkgs/                       nixpkgs に無いものを自前で包む (下記)
 | :--- | :--- | :--- |
 | `orca-ide/` | Orca IDE (orca.dev) エージェント型 IDE | 公式 `.deb` を `dpkg-deb -x` で展開 + `autoPatchelfHook` |
 | `command-code/` | Command Code CLI (commandcode.ai) | npm tarball。**devDependencies を落とした `package-lock.json` を同梱** |
-| `dartctl/` | HyperX Pulsefire Dart 制御 (dartctl / dartgui) | 自作 NixOS モジュール。udev ルール同梱 |
+| `dartctl/` | HyperX Pulsefire Dart 制御 (dartctl / dartgui) | 自作。**1ファイル `dartctl.py` に CLI+GUI+翻訳**。`build_single.py` で生成、`HANDOFF.md` に経緯 |
 
 `orca-ide` と `command-code` は `modules/akari/default.nix` の `nixpkgs.overlays` で
 `prev.callPackage ../../pkgs/<name> { }` として生やして `systemPackages` から使う。
