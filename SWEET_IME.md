@@ -1,104 +1,76 @@
-# Sweet IME (fcitx5 アドオン) 導入手順
+# Sweet IME の更新
 
-このホスト (`akari`) に Sweet IME を入れるための手順と、実施済みの内容。
-上流: https://github.com/frost-1256/sweet-ime
+`flake.nix` で `github:frost-1256/sweet-ime` を input にしているので、
+更新は Nix の flake input を進めるだけ。手で入れたファイルは無い。
 
-## 1. dotfiles 側の変更 (実施済み)
-
-### flake.nix
-
-```nix
-inputs = {
-  # ...
-  # nixpkgs を follows しないこと。sweet-ime は自分の flake に固定した
-  # nixpkgs でビルドしたものを https://sweet-ime.cachix.org に置いている。
-  sweet-ime.url = "github:frost-1256/sweet-ime";
-};
-
-nixConfig = {
-  extra-substituters = [
-    "https://cache.lantian.pub/lantian"
-    "https://sonora.cachix.org"
-    "https://sweet-ime.cachix.org"
-  ];
-  extra-trusted-public-keys = [
-    "lantian:WVGO7vsRMSEN+h7Lp7kv6SAmrkEXgUGbbXm7jMDjBuQ="
-    "sonora.cachix.org-1:qbPeDsvZPbwUWHpQS5Oe0bjz5oHAVscHem+MCzwrc9Q="
-    "sweet-ime.cachix.org-1:KrnImhtgcdSD1qlYusdBprFJWl/AsgL24H+QUwDZbIY="
-  ];
-};
-```
-
-### hosts/akari/default.nix
-
-`nix.settings` に substituter と公開鍵を追加 (ビルドをキャッシュから取るため)。
-
-### modules/akari/default.nix
-
-`i18n.inputMethod.fcitx5.addons` にアドオンを追加し、
-入力メソッド一覧 (`profile`) に `sweetime` を追加。
-
-```nix
-fcitx5.addons = with pkgs; [
-  fcitx5-mozc
-  inputs.sweet-ime.packages.${pkgs.stdenv.hostPlatform.system}.default
-  fcitx5-gtk
-  qt6Packages.fcitx5-configtool
-  qt6Packages.fcitx5-qt
-];
-```
-
-```nix
-fcitx5.settings.inputMethod = {
-  # ...
-  "Groups/0/Items/2" = {
-    Name = "sweetime";
-    Layout = "";
-  };
-};
-```
-
-## 2. 反映
+## 1. sweet-ime だけ更新する
 
 ```sh
 cd ~/dotfiles_nix
-nix flake lock            # sweet-ime の input をロック
-nix build .#nixosConfigurations.akari.config.system.build.toplevel --accept-flake-config
+nix flake update sweet-ime
 sudo nixos-rebuild switch --flake .#akari
 ```
 
-## 3. 使う
+## 2. 全部の input を更新する
 
-- `Super+Space` (または設定した TriggerKeys) で入力メソッドを切り替え、
-  一覧から **Sweet IME** を選ぶ。
-- 設定アプリ: `sweet-settings` (アプリ一覧の「Sweet IME の設定」)。
-- 設定ファイル: `~/.config/sweet-ime/config.txt`
-- 学習・ユーザー辞書: `~/.config/sweet-ime/{history.tsv,user_dict.tsv}`
-- fcitx5 のテーマ: **設定 → テーマ** から選ぶと
-  `~/.local/share/fcitx5/themes/sweet-ime*` に書き出される。
-  Home Manager で `classicui.conf` を管理しているので、使う場合は
-  そちらで `Theme = sweet-ime` を設定する (現在は `Theme=akari-star`)。
-
-## 4. AI 変換 (zenz モデル, 任意)
-
-実施済み。モデルは `~/.local/share/sweet-ime/zenz.swz` (xsmall, 約 98 MiB)。
+nixpkgs も動く (カーネルや他のパッケージも変わる) ので、変化が大きい。
 
 ```sh
-# パッケージ同梱のスクリプトを使う (fcitx5 を再起動すると読み込まれる)
-$(nix build --print-out-paths github:frost-1256/sweet-ime)/share/sweet-ime/get-zenz.sh
+cd ~/dotfiles_nix
+nix flake update
+sudo nixos-rebuild switch --flake .#akari
 ```
 
-より正確な small モデル (~380 MB) にする場合:
+## 何が変わるか先に見る
 
 ```sh
-$(nix build --print-out-paths github:frost-1256/sweet-ime)/share/sweet-ime/get-zenz.sh Miwa-Keita/zenz-v3.1-small
+# 上流の最新リビジョン (lock は書き換えない)
+nix flake metadata --no-write-lock-file github:frost-1256/sweet-ime
+
+# 今ロックしているリビジョン
+nix flake metadata github:frost-1256/sweet-ime
 ```
 
-## メモ
+`nix flake update` には `--dry-run` が無い。差分だけ見たいときは、
+リポジトリをコピーしてそこで更新する。
 
-- `~/.config/fcitx5/profile` があると `/etc/xdg/fcitx5/profile` より優先される。
-  NixOS モジュールの設定を効かせるため、退避した
-  (`profile.bak.*`, `profile.user-*` が残っている)。
-- fcitx5 は、その時点で存在しない入力メソッドを起動時に `profile` から
-  削除する。NixOS の設定を反映する前にユーザー側 `profile` を置くと
-  `sweetime` の行が消えるので注意。
+```sh
+cp -r ~/dotfiles_nix /tmp/flake-check && cd /tmp/flake-check
+nix flake update sweet-ime
+git diff flake.lock
+```
+
+新しい世代と今の世代の差分は `nvd` を入れると見やすい。
+
+```sh
+nix shell nixpkgs#nvd -c nvd diff /run/current-system \
+  $(nix build --no-link --print-out-paths \
+    ~/dotfiles_nix#nixosConfigurations.akari.config.system.build.toplevel)
+```
+
+## 戻す
+
+```sh
+nixos-rebuild list-generations          # 世代一覧
+sudo nixos-rebuild --rollback switch    # 1 つ前の世代へ戻す
+```
+
+## 注意
+
+- `sudo nixos-rebuild` なら root が trusted user になるので、
+  `flake.nix` の `nixConfig` (sweet-ime の cachix) が有効になる。
+  `--accept-flake-config` は要らない。
+  一般ユーザーで `nix build` するときは、`sweet-ime.cachix.org` は
+  `nix.settings.substituters` 側にも入れてあるのでそちらで効く。
+- zenz モデル (`~/.local/share/sweet-ime/zenz.swz`) は Nix 管理外なので、
+  `switch` しても消えない。上流でモデル形式が変わったときだけ
+  `get-zenz.sh` を再実行する。
+  ```sh
+  $(nix build --no-link --print-out-paths github:frost-1256/sweet-ime)/share/sweet-ime/get-zenz.sh
+  ```
+- ユーザー設定 (`~/.config/sweet-ime/config.txt`、`user_dict.tsv`、
+  `history.tsv`) も Nix 管理外で残る。
+- QuickShell は自分のプロセスが読んでいる store パスを握っているので、
+  `switch` のあとは `akari-ctl shell-reload` で読み直す。
+- fcitx5 は `switch` 後に自動では再起動しない。
+  `fcitx5 -r` か一度ログアウトして入れ替える。
