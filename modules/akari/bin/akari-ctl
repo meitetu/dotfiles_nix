@@ -44,18 +44,32 @@ shell_env() {
     #   起動すると PATH が最小構成になり、Quickshell のランチャーで
     #   日本語入力が効かない (text-input-v3 に繋がらない)。
     #   見つかったプラグインパスを後ろに足して確実にする。
-    local qs impath
+    local qs impath datadirs
     qs="$(find_quickshell 2>/dev/null || printf 'quickshell')"
     impath="${QT_PLUGIN_PATH:-}"
     for d in /etc/profiles/per-user/"$(id -un)"/lib/qt-6/plugins \
              /etc/profiles/per-user/"$(id -un)"/lib/qt-5.15.19/plugins; do
         [ -d "$d" ] && impath="${impath:+$impath:}$d"
     done
+    # Flatpak の .desktop / アイコンは exports 配下にあり、
+    # flatpak を有効化する前にログインしたセッションでは
+    # XDG_DATA_DIRS に入っていない。ランチャーが Sober などを
+    # 拾えるよう明示的に足す。
+    datadirs="${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+    for d in "$HOME/.local/share/flatpak/exports/share" \
+             /var/lib/flatpak/exports/share; do
+        [ -d "$d" ] || continue
+        case ":$datadirs:" in
+            *":$d:"*) ;;
+            *) datadirs="$datadirs:$d" ;;
+        esac
+    done
     if [ -n "$impath" ]; then
-        printf 'env GTK_IM_MODULE=fcitx QT_IM_MODULE=wayland QT_PLUGIN_PATH=%q %q -p %q' \
-            "$impath" "$qs" "$SHELL_PATH"
+        printf 'env GTK_IM_MODULE=fcitx QT_IM_MODULE=wayland XDG_DATA_DIRS=%q QT_PLUGIN_PATH=%q %q -p %q' \
+            "$datadirs" "$impath" "$qs" "$SHELL_PATH"
     else
-        printf 'env GTK_IM_MODULE=fcitx QT_IM_MODULE=wayland %q -p %q' "$qs" "$SHELL_PATH"
+        printf 'env GTK_IM_MODULE=fcitx QT_IM_MODULE=wayland XDG_DATA_DIRS=%q %q -p %q' \
+            "$datadirs" "$qs" "$SHELL_PATH"
     fi
 }
 

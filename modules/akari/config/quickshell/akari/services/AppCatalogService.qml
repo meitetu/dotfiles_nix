@@ -29,6 +29,11 @@ QtObject {
             "dirs = []\n" +
             "for base in os.environ.get('XDG_DATA_DIRS', '/usr/local/share:/usr/share').split(':'):\n" +
             "    if base: dirs.append(os.path.join(base, 'applications'))\n" +
+            // Flatpak の .desktop は exports 配下にあり、XDG_DATA_DIRS が
+            // flatpak 有効化前の古いセッション環境のままだと見つからない。
+            // 環境に依存せず拾えるよう明示的に足す。
+            "dirs.append(os.path.expanduser('~/.local/share/flatpak/exports/share/applications'))\n" +
+            "dirs.append('/var/lib/flatpak/exports/share/applications')\n" +
             "dirs.append(os.path.expanduser('~/.local/share/applications'))\n" +
             "seen = set()\n" +
             "items = []\n" +
