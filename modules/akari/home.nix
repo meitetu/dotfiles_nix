@@ -101,6 +101,7 @@ in {
       "fastfetch/akari-star.txt".source = "${src}/config/fastfetch/akari-star.txt";
       "fontconfig/fonts.conf".source = "${src}/config/fontconfig/fonts.conf";
       "fcitx5/conf/classicui.conf".source = "${src}/config/fcitx5/conf/classicui.conf";
+      "satty/config.toml".source = "${src}/config/satty/config.toml";
 
       # Thunar の「展開」メニューが使うアーカイブマネージャ。
       # これが無いと thunar-archive-plugin が

@@ -1,0 +1,53 @@
+# ============================================================================
+# satty: スクリーンショットの注釈ツール設定
+#
+# akari-screenshot が「全画面を grim で撮る → satty で範囲選択」に使う。
+# satty を範囲選択に使う理由:
+#   - slurp は選択外を暗転させる overlay レイヤーを出し、Hyprland の
+#     layers フェードアウトが grim に焼き込まれて画像の端に黒帯が残る
+#   - satty は「撮影済みの静止画」の上で選ぶので、動画が動いても
+#     選択位置がズレない (Windows の Snipping Tool と同じ挙動)
+#
+# 上流の既定値: https://github.com/gabm/satty/blob/main/config.toml
+# ============================================================================
+
+[general]
+title = "Satty"
+
+# 画面いっぱいに広げて範囲選択させる。akari-screenshot は -f で
+# 全画面の静止画を渡すので、current-screen で十分。
+fullscreen = "current-screen"
+
+# 画像は拡大しない (smart は画面に収まる等倍、拡大はしない)。
+# 範囲選択の座標がズレないようにする。
+resize = { mode = "smart" }
+
+# ウィンドウを浮かせる (タイルしない)。
+floating-hack = true
+
+# 枠を消して、スクショの上に直接ツールバーが出る見た目にする。
+no-window-decoration = true
+
+# 保存したらすぐ閉じる。akari-screenshot は -o で保存先を渡す。
+early-exit = [ "save", "save-as" ]
+
+# コピーは wl-clipboard。
+copy-command = "wl-copy"
+
+[font]
+# 端末で日本語が出ないことがあるので、UI と同じ Noto Sans。
+family = "Noto Sans CJK JP"
+style = "Regular"
+fallback = [
+    "Noto Sans CJK JP",
+    "Noto Sans CJK SC",
+]
+
+[color-palette]
+palette = [
+    "#FF4E7A",
+    "#59E077",
+    "#E2BEC1",
+    "#FFB4AB",
+    "#F8DCDE",
+]

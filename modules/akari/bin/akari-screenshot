@@ -1,16 +1,21 @@
 #!/usr/bin/env bash
 # ============================================================================
-# akari-screenshot: M3 Actionable Screenshot Helper (grim + slurp + swappy)
+# akari-screenshot: M3 Actionable Screenshot Helper
 #
-#   akari-screenshot [full|region|window|copy]
+#   akari-screenshot [full|region|window]
 #
-# region は範囲を選んでから swappy で確認・注釈できる。
+# region は Windows の Snipping Tool と同じ流れ:
+#   1. grim で全画面を即座に撮る  ← この瞬間に画面が「静止」する
+#   2. satty がその静止画を全画面で開き、範囲を選ぶ
+#   3. 選んだ領域を保存
 #
-# 黒枠対策:
-#   slurp の既定は「選択外を白 25% で暗転 + 黒い境界線」で、この overlay が
-#   grim の撮影範囲と 1px 単位でズレて画像の端に黒帯が残ることがあった。
-#   背景を完全透明にし、境界線も細くすることで焼き込みを避ける。
-#   選択中の視認性は -c (境界) と -s (選択範囲の塗り) で確保する。
+# なぜ slurp を使わないか:
+#   slurp は範囲選択中に「選択外を暗転させる」レイヤーサーフェスを出す。
+#   このレイヤーは Hyprland の layers アニメ (fade) で閉じるため、
+#   grim -g の撮影範囲と 1px 単位でズレて画像の端に黒帯が残っていた。
+#   satty 方式なら overlay を出さないので原理的に発生しない。
+#   さらに撮影済みの静止画の上で選ぶので、動画が動いていても
+#   選択位置がズレない。
 # ============================================================================
 set -euo pipefail
 
@@ -19,22 +24,8 @@ mkdir -p "$SAVE_DIR"
 STAMP="$(date +'%Y-%m-%d_%H%M%S')"
 FILE="$SAVE_DIR/${STAMP}.png"
 SHORT_PATH="${FILE/#$HOME/\~}"
-
-# slurp の見た目。選択外は透明、選択範囲はコーラルで薄く塗る。
-SLURP_ARGS=(
-    -b '#00000000'      # 背景 (選択外) は完全透明 → 焼き込まれない
-    -c '#ff4e7aff'      # 境界線はアクセント色
-    -s '#ff4e7a33'      # 選択範囲を薄く塗る (視認性のため)
-    -w 2                # 境界線の太さ
-)
-
-# slurp で範囲を選ぶ。キャンセルされたら何もせず終了。
-pick_region() {
-    local geom
-    geom="$(slurp "${SLURP_ARGS[@]}" 2>/dev/null || true)"
-    [[ -n "$geom" ]] || return 1
-    printf '%s' "$geom"
-}
+WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT
 
 mode="${1:-region}"
 case "$mode" in
@@ -50,17 +41,40 @@ case "$mode" in
         summary="ウィンドウキャプチャを保存しました"
         ;;
     region|*)
-        geom="$(pick_region)" || exit 0
-        grim -g "$geom" "$FILE"
+        # 1. まず対象モニタを撮る。ここで画面の内容が固定される。
+        #    satty を開く前に撮るので、アニメーションが焼き込まれない。
+        #
+        #    grim を -o 無しで実行すると全モニタを横に連結した 1 枚
+        #    (例: 3286x1080) になる。satty は current-screen に広げるので
+        #    アスペクト比が合わず透明な余白が出る。フォーカス中のモニタに
+        #    絞って撮る。
+        mon="$(hyprctl monitors -j 2>/dev/null \
+                | jq -r 'map(select(.focused))[0].name // empty')"
+        if [[ -n "$mon" ]]; then
+            grim -o "$mon" "$WORK/full.png"
+        else
+            grim "$WORK/full.png"
+        fi
+
+        # 2. 静止画の上で範囲を選ぶ。satty は保存/コピーで終了する。
+        #    -o で保存先を渡し、選ばれなかった (Esc) ときはファイルが
+        #    作られないので、そのまま終了する。
+        if ! satty \
+                --filename "$WORK/full.png" \
+                --fullscreen current-screen \
+                --initial-tool crop \
+                --output-filename "$FILE" \
+                --early-exit save \
+                >/dev/null 2>&1; then
+            exit 0
+        fi
+        [[ -f "$FILE" ]] || exit 0
         summary="領域キャプチャを保存しました"
         ;;
 esac
 
 wl-copy < "$FILE"
 
-# swappy で確認・注釈する。
-# 選択中に動画などが動いていても、撮影済みの静止画を編集するので位置がズレない。
-# swappy は -o - で上書き保存できるが、ここでは元ファイルを直接編集させる。
 (
     act="$(notify-send -a "grim · スクリーンショット" \
         --action="edit=編集する" \
@@ -68,7 +82,7 @@ wl-copy < "$FILE"
         --action="dismiss=コピー済" \
         "$summary" "$SHORT_PATH" 2>/dev/null || true)"
     case "$act" in
-        edit) swappy -f "$FILE" -o "$FILE" >/dev/null 2>&1 ;;
+        edit) satty --filename "$FILE" --output-filename "$FILE" >/dev/null 2>&1 ;;
         open) xdg-open "$FILE" >/dev/null 2>&1 & ;;
         *) : ;;
     esac
