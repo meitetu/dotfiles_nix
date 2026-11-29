@@ -125,7 +125,10 @@ stdenv.mkDerivation (finalAttrs: {
         libva
         vulkan-loader
       ]} \
-      --set-default ELECTRON_OZONE_PLATFORM_HINT auto
+      --set-default ELECTRON_OZONE_PLATFORM_HINT auto \
+      --add-flags "--enable-wayland-ime=true" \
+      --add-flags "--ozone-platform-hint=auto" \
+      --add-flags "--enable-features=WaylandWindowDecorations,WaylandIME"
 
     # .desktop は Exec が /opt/Orca/orca-ide 固定なので書き換える
     install -Dm444 usr/share/applications/orca-ide.desktop \

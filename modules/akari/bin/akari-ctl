@@ -35,9 +35,28 @@ find_quickshell() {
 # Compose the shell launch command with the right IM env per compositor
 shell_env() {
     # QT_IM_MODULE=wayland keeps layer-shell TextInput on native text-input-v3
-    local qs
+    #
+    # QT_PLUGIN_PATH を明示する理由:
+    #   fcitx5 の Qt6 IM プラグイン (libfcitx5platforminputcontextplugin.so) は
+    #   fcitx5-with-addons の store パスにあり、システムプロファイルの
+    #   lib/qt-6/plugins には入っていない。Hyprland セッションの環境では
+    #   たまたま入っているが、systemd --user 経由 (hypridle など) から
+    #   起動すると PATH が最小構成になり、Quickshell のランチャーで
+    #   日本語入力が効かない (text-input-v3 に繋がらない)。
+    #   見つかったプラグインパスを後ろに足して確実にする。
+    local qs impath
     qs="$(find_quickshell 2>/dev/null || printf 'quickshell')"
-    printf 'env GTK_IM_MODULE=fcitx QT_IM_MODULE=wayland %q -p %q' "$qs" "$SHELL_PATH"
+    impath="${QT_PLUGIN_PATH:-}"
+    for d in /etc/profiles/per-user/"$(id -un)"/lib/qt-6/plugins \
+             /etc/profiles/per-user/"$(id -un)"/lib/qt-5.15.19/plugins; do
+        [ -d "$d" ] && impath="${impath:+$impath:}$d"
+    done
+    if [ -n "$impath" ]; then
+        printf 'env GTK_IM_MODULE=fcitx QT_IM_MODULE=wayland QT_PLUGIN_PATH=%q %q -p %q' \
+            "$impath" "$qs" "$SHELL_PATH"
+    else
+        printf 'env GTK_IM_MODULE=fcitx QT_IM_MODULE=wayland %q -p %q' "$qs" "$SHELL_PATH"
+    fi
 }
 
 qs_call() {
@@ -62,8 +81,7 @@ start_shell() {
     if have_hyprland; then
         hyprctl dispatch "hl.dsp.exec_cmd(\"$(shell_env) >/tmp/akari-quickshell.log 2>&1\")" >/dev/null 2>&1
     else
-        nohup env GTK_IM_MODULE=fcitx QT_IM_MODULE=wayland \
-            "$(find_quickshell)" -p "$SHELL_PATH" >/tmp/akari-quickshell.log 2>&1 &
+        nohup sh -c "$(shell_env) >/tmp/akari-quickshell.log 2>&1" &
     fi
 }
 
