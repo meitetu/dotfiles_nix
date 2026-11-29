@@ -165,6 +165,25 @@ in {
     services.dbus.packages = [ pkgs.kdePackages.kwallet ];
 
     # ------------------------------------------------------------------------
+    # Flatpak
+    #
+    # Sober (Roblox クライアント) は Flathub でしか配布されていないため、
+    # Flatpak を有効にする。ストア (gnome-software) は入れず、
+    # CLI の `flatpak` だけで運用する。
+    #
+    # 注意: NixOS の services.flatpak は enable だけで、リポジトリ登録や
+    # アプリの宣言的インストールは提供していない。以下は手動で行う:
+    #
+    #   flatpak remote-add --if-not-exists flathub \
+    #     https://dl.flathub.org/repo/flathub.flatpakrepo
+    #   flatpak install flathub org.vinegarhq.Sober
+    #
+    # アプリは Nix 管理外 (~/.local/share/flatpak) に入る。
+    # 消すときは flatpak uninstall --unused と flatpak remote-delete flathub。
+    # ------------------------------------------------------------------------
+    services.flatpak.enable = true;
+
+    # ------------------------------------------------------------------------
     # Japanese input (fcitx5 + Sweet IME)
     # ------------------------------------------------------------------------
     i18n.inputMethod = {
