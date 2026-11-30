@@ -354,6 +354,9 @@ in {
         antigravity-cli
         # Command Code (npm)。unfree なので下で明示的に許可する。
         command-code
+        # OpenAI Codex CLI (https://github.com/openai/codex)。
+        # nixpkgs にある Rust 実装の CLI 版。コマンド名は codex。
+        codex
 
         # --- Session helpers ---------------------------------------------
         hypridle
