@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+# ============================================================================
+# akari-wine-tune: make the text in a Wine prefix readable.
+#
+# Wine ships its own Tahoma (Latin only) and asks fontconfig for Japanese
+# glyphs. The fallback is antialiased without hinting, so at the default
+# 96 dpi the CJK glyphs look washed out ("文字薄すぎ").
+#
+# This script:
+#   * maps the MS UI fonts to Noto Sans / Noto Sans CJK JP
+#   * turns subpixel smoothing on and raises the gamma to 2.2, which gives
+#     the CJK strokes real weight
+#
+# Usage:
+#   akari-wine-tune                  # $WINEPREFIX, or ~/.wine
+#   akari-wine-tune /path/to/prefix
+#   akari-wine-tune --dpi 120        # optionally scale the UI (96 = 100%)
+#
+# Settings are per-prefix state and live in user.reg inside the prefix.
+# Re-run it after creating a new prefix (e.g. with Bottles or winetricks).
+# ============================================================================
+set -euo pipefail
+
+dpi=""
+prefix=""
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --dpi)
+            dpi="${2:?--dpi needs a value}"
+            shift 2
+            ;;
+        -h | --help)
+            sed -n '2,22p' "$0"
+            exit 0
+            ;;
+        *)
+            prefix="$1"
+            shift
+            ;;
+    esac
+done
+
+export WINEPREFIX="${prefix:-${WINEPREFIX:-$HOME/.wine}}"
+export WINEDEBUG="${WINEDEBUG:--all}"
+export DISPLAY="${DISPLAY:-}"
+
+reg() { wine reg add "$@" >/dev/null 2>&1; }
+
+if ! command -v wine >/dev/null 2>&1; then
+    echo "akari-wine-tune: wine が見つからないよ" >&2
+    exit 1
+fi
+
+# --- Font replacements ------------------------------------------------------
+# Wine の内蔵 Tahoma はラテン文字しか持たない。日本語の UI フォント要求を
+# 実体のある TTF に向けておく。
+while IFS='=' read -r name value; do
+    reg 'HKCU\Software\Wine\Fonts\Replacements' /v "$name" /d "$value" /f
+done <<'EOF'
+Tahoma=Noto Sans
+MS Shell Dlg=Noto Sans
+MS Shell Dlg 2=Noto Sans
+MS Sans Serif=Noto Sans
+System=Noto Sans
+MS UI Gothic=Noto Sans CJK JP
+MS Gothic=Noto Sans CJK JP
+MS PGothic=Noto Sans CJK JP
+MS Mincho=Noto Serif CJK JP
+EOF
+
+# --- Font smoothing ---------------------------------------------------------
+# 0 のままだと CJK が薄いグレーの線になる。2 = subpixel, gamma 2.2。
+reg 'HKCU\Control Panel\Desktop' /v FontSmoothing /t REG_SZ /d 2 /f
+reg 'HKCU\Control Panel\Desktop' /v FontSmoothingType /t REG_DWORD /d 2 /f
+reg 'HKCU\Control Panel\Desktop' /v FontSmoothingOrientation /t REG_DWORD /d 1 /f
+reg 'HKCU\Control Panel\Desktop' /v FontSmoothingGamma /t REG_DWORD /d 2200 /f
+
+if [ -n "$dpi" ]; then
+    reg 'HKCU\Control Panel\Desktop' /v LogPixels /t REG_DWORD /d "$dpi" /f
+fi
+
+echo "akari-wine-tune: ${WINEPREFIX} にフォント設定を適用したよ"
+[ -n "$dpi" ] && echo "  LogPixels = ${dpi}"
+echo "  反映には動いている Windows アプリの再起動が必要"
