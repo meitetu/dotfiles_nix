@@ -469,6 +469,10 @@ in {
         lutris
         wineWow64Packages.stable
         winetricks
+        # Bottles: Wine の「ボトル」(prefix) を GUI で管理する。
+        # wine の上に載るフロントエンドで、ランタイム(wine のビルド)は
+        # 自分でダウンロードして prefix ごとに切り替えられる。
+        bottles
         heroic
         mangohud
         gamescope
