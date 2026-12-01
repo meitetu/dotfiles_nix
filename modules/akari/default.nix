@@ -472,7 +472,9 @@ in {
         # Bottles: Wine の「ボトル」(prefix) を GUI で管理する。
         # wine の上に載るフロントエンドで、ランタイム(wine のビルド)は
         # 自分でダウンロードして prefix ごとに切り替えられる。
-        bottles
+        # nixpkgs 版は Flatpak の sandbox 外で動くため起動時に
+        # "Unsupported Environment" を出す。removeWarningPopup で消す。
+        (bottles.override { removeWarningPopup = true; })
         heroic
         mangohud
         gamescope
