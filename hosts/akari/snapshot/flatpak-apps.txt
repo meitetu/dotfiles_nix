@@ -1,0 +1,2 @@
+info.cemu.Cemu	flathub
+org.vinegarhq.Sober	flathub

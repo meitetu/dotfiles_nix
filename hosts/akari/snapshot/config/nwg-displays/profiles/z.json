@@ -1,0 +1,63 @@
+{
+  "displays": [
+    {
+      "name": "DP-1",
+      "description": "Dell Inc. DELL S2421HS CX3BBP3",
+      "x": 3286,
+      "y": 0,
+      "physical_width": 1920,
+      "physical_height": 1080,
+      "transform": "normal",
+      "scale": 1.0,
+      "scale_filter": null,
+      "refresh": 60.0,
+      "dpms": true,
+      "adaptive_sync": false,
+      "custom_mode": false,
+      "mirror": "",
+      "ten_bit": false,
+      "color_mode": "",
+      "sdr_brightness": 1.0,
+      "sdr_saturation": 1.0,
+      "primary": false,
+      "hdr_min_lum": 0.0,
+      "hdr_max_lum": 0.0,
+      "hdr_max_avg_lum": 0.0,
+      "active": true
+    },
+    {
+      "name": "DP-2",
+      "description": "Dell Inc. DELL E1916H C2DWD766A7VB",
+      "x": 1920,
+      "y": 312,
+      "physical_width": 1366,
+      "physical_height": 768,
+      "transform": "normal",
+      "scale": 1,
+      "scale_filter": null,
+      "refresh": 59.79,
+      "dpms": true,
+      "adaptive_sync": false,
+      "custom_mode": false,
+      "mirror": "",
+      "ten_bit": false,
+      "color_mode": "",
+      "sdr_brightness": 1.0,
+      "sdr_saturation": 1.0,
+      "primary": false,
+      "hdr_min_lum": 0.0,
+      "hdr_max_lum": 0.0,
+      "hdr_max_avg_lum": 0.0,
+      "active": true
+    }
+  ],
+  "config": {
+    "view-scale": 0.15,
+    "snap-threshold": 10,
+    "indicator-timeout": 500,
+    "custom-mode": [],
+    "use-desc": false,
+    "confirm-timeout": 10,
+    "profile-bound-wallpapers": true
+  }
+}
