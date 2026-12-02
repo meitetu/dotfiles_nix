@@ -357,6 +357,9 @@ in {
         # OpenAI Codex CLI (https://github.com/openai/codex)。
         # nixpkgs にある Rust 実装の CLI 版。コマンド名は codex。
         codex
+        # Anthropic Claude Code CLI。unfree なので下で明示的に許可する。
+        # コマンド名は claude。
+        claude-code
 
         # --- Session helpers ---------------------------------------------
         hypridle
@@ -566,6 +569,7 @@ in {
 
     # Steam / PrismLauncher / Heroic は unfree
     # command-code は npm 配布のプロプライエタリ (UNLICENSED)。
+    # claude-code は Anthropic のプロプライエタリ CLI。
     nixpkgs.config.allowUnfreePredicate = pkg:
       builtins.elem (lib.getName pkg) [
         "steam"
@@ -577,6 +581,7 @@ in {
         "lutris"
         "command-code"
         "antigravity-cli"
+        "claude-code"
       ];
 
     # ------------------------------------------------------------------------
